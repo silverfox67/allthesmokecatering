@@ -197,28 +197,49 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
     notes: "",
   });
 
-  // Load leads from localStorage on mount
+  // Load leads from localStorage on mount, then merge live leads from Supabase
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("ats_pitmaster_leads");
-        if (saved !== null) {
-          const parsed: PitmasterLead[] = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setLeads(parsed);
-          } else {
-            setLeads([]);
-          }
-        } else {
-          // Initialize seed leads ONLY if user has never initialized leads storage
-          setLeads(SEED_LEADS);
-          localStorage.setItem("ats_pitmaster_leads", JSON.stringify(SEED_LEADS));
-        }
-      } catch (err) {
-        console.error("Failed to parse ats_pitmaster_leads:", err);
-        setLeads([]);
+    if (typeof window === "undefined") return;
+
+    let initialList: PitmasterLead[] = [];
+    try {
+      const saved = localStorage.getItem("ats_pitmaster_leads");
+      if (saved !== null) {
+        const parsed: PitmasterLead[] = JSON.parse(saved);
+        initialList = Array.isArray(parsed) ? parsed : [];
+      } else {
+        // Initialize seed leads ONLY if user has never initialized leads storage
+        initialList = SEED_LEADS;
+        localStorage.setItem("ats_pitmaster_leads", JSON.stringify(SEED_LEADS));
       }
+    } catch (err) {
+      console.error("Failed to parse ats_pitmaster_leads:", err);
+      initialList = [];
     }
+    setLeads(initialList);
+
+    fetch("/api/admin/leads")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
+          const existingIds = new Set(
+            initialList.map((l) => l.ticketId || l.id)
+          );
+          const remoteNew = (data.leads as PitmasterLead[]).filter(
+            (r) => !existingIds.has(r.ticketId || r.id)
+          );
+          if (remoteNew.length > 0) {
+            const merged = [...remoteNew, ...initialList];
+            setLeads(merged);
+            try {
+              localStorage.setItem("ats_pitmaster_leads", JSON.stringify(merged));
+            } catch {}
+          }
+        }
+      })
+      .catch(() => {
+        // Offline or Supabase unconfigured fallback
+      });
   }, []);
 
   // Listen for storage events
@@ -249,14 +270,24 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
   };
 
   const handleUpdateStatus = (id: string, newStatus: LeadStatus) => {
+    const target = leads.find((l) => l.id === id);
     const updated = leads.map((l) => (l.id === id ? { ...l, status: newStatus } : l));
     saveLeads(updated);
+    fetch("/api/admin/leads", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticketId: target?.ticketId || id, status: newStatus }),
+    }).catch(() => {});
   };
 
   const handleDeleteLead = (id: string) => {
     if (confirm("Delete this lead from the pipeline?")) {
+      const target = leads.find((l) => l.id === id);
       const updated = leads.filter((l) => l.id !== id);
       saveLeads(updated);
+      fetch(`/api/admin/leads?ticketId=${encodeURIComponent(target?.ticketId || id)}`, {
+        method: "DELETE",
+      }).catch(() => {});
       setSelectedLeadIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
