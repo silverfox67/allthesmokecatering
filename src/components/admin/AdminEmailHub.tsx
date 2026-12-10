@@ -227,7 +227,7 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
         console.error("Failed to load email hub data:", err);
       }
 
-      fetch("/api/admin/leads")
+      fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {

@@ -218,7 +218,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
     }
     setLeads(initialList);
 
-    fetch("/api/admin/leads")
+    fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {

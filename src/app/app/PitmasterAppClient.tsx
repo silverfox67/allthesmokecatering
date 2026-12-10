@@ -256,6 +256,22 @@ END:VCARD`;
 
       leads.unshift(newLead);
       localStorage.setItem("ats_pitmaster_leads", JSON.stringify(leads));
+      fetch("/api/admin/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: newLead.id,
+          name: newLead.name,
+          phone: newLead.phone,
+          email: newLead.email,
+          eventType: newLead.eventType,
+          eventDate: newLead.date,
+          guestCount: newLead.guestCount,
+          notes: newLead.notes,
+          status: "new",
+          source: "Pitmaster Mobile App",
+        }),
+      }).catch(() => {});
       setIntakeSaved(true);
       setClientName("");
       setClientPhone("");
