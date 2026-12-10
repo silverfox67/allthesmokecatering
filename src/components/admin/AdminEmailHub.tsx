@@ -32,8 +32,22 @@ export interface AdminEmailHubProps {
   subTab?: string;
 }
 
-// 5 1-Tap Quick-Reply Catering Lifecycle Templates for Live-Fire Texas BBQ
+// 1-Tap Quick-Reply Catering Lifecycle Templates for Live-Fire Texas BBQ
 const QUICK_REPLY_TEMPLATES = [
+  {
+    id: "new-quote-intro",
+    name: "New Quote Reply",
+    badge: "0. First Reply",
+    generateSubject: (lead: PitmasterLead) =>
+      `Your ${lead.eventDate && lead.eventDate !== "Date Pending" ? lead.eventDate : "Upcoming"} Catering Quote (${lead.guestCount || 35} Guests) | All The Smoke BBQ & Catering`,
+    generateBody: (lead: PitmasterLead) => {
+      const guests = lead.guestCount || 35;
+      const subtotal = lead.estimatedTotal ? ` ($${Number(lead.estimatedTotal).toLocaleString()} food subtotal)` : "";
+      return `Hi ${lead.name || "there"},\n\nThanks for reaching out to All The Smoke BBQ & Catering${
+        lead.eventDate && lead.eventDate !== "Date Pending" ? ` for your ${lead.eventDate} event` : ""
+      }. We have your inquiry logged for ${guests} guests under ${lead.packageName || "our catering menu"}${subtotal} and would love to take care of your crew.\n\nTo put together your exact quote and lock in your date on our smoker schedule, just reply with three quick details:\n1. Menu picks: Which smoked meats and scratch sides you'd like us to feature.\n2. Service style & timing: Heated drop-off delivery or full setup, plus what time you want food served.\n3. Venue address: Where in Chicagoland we're delivering to.\n\nIf it's easier to talk it through in two minutes, feel free to call or text me directly at (773) 707-9988.\n\nBest,\nMarion Bolden\nPitmaster & Owner, All The Smoke BBQ & Catering\n(773) 707-9988 | allthesmokecatering.com`;
+    },
+  },
   {
     id: "quote-followup",
     name: "Quote Follow-Up",
@@ -212,6 +226,28 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
       } catch (err) {
         console.error("Failed to load email hub data:", err);
       }
+
+      fetch("/api/admin/leads")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
+            setLeads((prev) => {
+              const existingIds = new Set(prev.map((l) => l.ticketId || l.id));
+              const remoteNew = (data.leads as PitmasterLead[]).filter(
+                (r) => !existingIds.has(r.ticketId || r.id)
+              );
+              const merged = remoteNew.length > 0 ? [...remoteNew, ...prev] : prev;
+              try {
+                localStorage.setItem("ats_pitmaster_leads", JSON.stringify(merged));
+              } catch {}
+              if (merged.length > 0 && !prefilledLead && !selectedLeadId) {
+                handleSelectLead(merged[0]);
+              }
+              return merged;
+            });
+          }
+        })
+        .catch(() => {});
 
       fetch("/api/admin/messages")
         .then((res) => (res.ok ? res.json() : null))
