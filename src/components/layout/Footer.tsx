@@ -105,12 +105,18 @@ export function Footer() {
               Pitmaster / Operator:{" "}
               <span className="text-[#F4EFEA] font-semibold">Marion Bolden</span>
             </p>
-            <p>
+            <p className="flex flex-wrap items-center gap-x-3">
               <Link
                 href="/terms"
-                className="min-h-[48px] inline-flex items-center gap-1.5 text-xs text-stone-300 hover:text-[#FF7A00] font-semibold transition-colors"
+                className="min-h-[48px] inline-flex items-center text-xs text-stone-300 hover:text-[#FF7A00] font-semibold transition-colors"
               >
-                Terms of Service &amp; Refund Policy
+                Terms of Service
+              </Link>
+              <Link
+                href="/privacy"
+                className="min-h-[48px] inline-flex items-center text-xs text-stone-300 hover:text-[#FF7A00] font-semibold transition-colors"
+              >
+                Privacy Policy
               </Link>
             </p>
             <p>
