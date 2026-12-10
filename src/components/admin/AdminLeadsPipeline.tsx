@@ -932,6 +932,39 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
                       </div>
                     </div>
 
+                    {/* Full Contact & Event Details Grid (Always visible on Mobile, Tablet & Laptop) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                      <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Phone</span>
+                        <a href={`tel:${lead.phone.replace(/[^0-9]/g, "")}`} className="font-extrabold text-[#EA580C] hover:underline mt-0.5 block">
+                          {lead.phone || "—"}
+                        </a>
+                      </div>
+                      <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Email</span>
+                        <a href={`mailto:${lead.email}`} className={`font-bold hover:underline mt-0.5 block truncate ${isDay ? "text-stone-900" : "text-stone-100"}`}>
+                          {lead.email || "—"}
+                        </a>
+                      </div>
+                      <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Event Date &amp; Guests</span>
+                        <span className="font-bold mt-0.5 block">
+                          {lead.eventDate || "Date Pending"} • {lead.guestCount} Guests ({lead.eventType || "private"})
+                        </span>
+                      </div>
+                      <div className={`p-3 rounded-xl border sm:col-span-2 ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Package &amp; Est. Subtotal</span>
+                        <span className="font-bold mt-0.5 block">
+                          {lead.packageName || "Custom Inquiry"}
+                          {lead.estimatedTotal ? ` • Est. $${Number(lead.estimatedTotal).toLocaleString()}` : ""}
+                        </span>
+                      </div>
+                      <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Venue / Address</span>
+                        <span className="font-bold mt-0.5 block">{lead.deliveryAddress || "Venue TBD"}</span>
+                      </div>
+                    </div>
+
                     {/* Clean Readable Message Body */}
                     <div
                       className={`p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans ${
