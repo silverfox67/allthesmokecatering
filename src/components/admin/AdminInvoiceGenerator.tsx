@@ -107,6 +107,7 @@ export function AdminInvoiceGenerator({
   });
 
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
+  const [generatingStripe, setGeneratingStripe] = useState(false);
 
   // Populate from lead prop whenever a lead is selected
   useEffect(() => {
@@ -227,6 +228,40 @@ export function AdminInvoiceGenerator({
     setInvoice((prev) => ({ ...prev, stripePaymentLink: url }));
     if (typeof window !== "undefined") {
       localStorage.setItem("ats_stripe_payment_link", url);
+    }
+  };
+
+  const handleGenerateStripeDepositLink = async () => {
+    if (depositDue < 1) {
+      showToast("Deposit must be at least $1.00");
+      return;
+    }
+    setGeneratingStripe(true);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          leadId: lead?.id,
+          ticketId: lead?.ticketId || invoice.invoiceNumber,
+          clientName: invoice.clientName,
+          clientEmail: invoice.clientEmail,
+          amountUsd: depositDue,
+          description: `${invoice.invoiceNumber} — ${invoice.depositPercent}% Catering Deposit (${invoice.clientName || "Client"})`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.url) {
+        showToast(data?.error || "Could not create Stripe link");
+      } else {
+        handleStripeLinkChange(data.url);
+        navigator.clipboard?.writeText(data.url);
+        showToast("💳 Live Stripe deposit link created & copied!");
+      }
+    } catch {
+      showToast("Network error creating Stripe link");
+    } finally {
+      setGeneratingStripe(false);
     }
   };
 
@@ -690,17 +725,25 @@ Website: https://allthesmokecatering.com`;
             </div>
           </div>
 
-          {/* If Stripe is Enabled, show input for Marion to paste payment link (Hidden on print) */}
+          {/* If Stripe is Enabled, show input & 1-click live link generator (Hidden on print) */}
           {invoice.enableStripe && (
-            <div className="mt-3 pt-3 border-t border-stone-200 flex items-center gap-2 print:hidden">
+            <div className="mt-3 pt-3 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center gap-2 print:hidden">
               <span className="text-[11px] font-bold text-neutral-600 shrink-0">Stripe Payment Link URL:</span>
               <input
                 type="text"
-                placeholder="https://buy.stripe.com/..."
+                placeholder="https://checkout.stripe.com/..."
                 value={invoice.stripePaymentLink}
                 onChange={(e) => handleStripeLinkChange(e.target.value)}
-                className="text-xs font-mono bg-white border border-stone-300 rounded-lg px-2.5 py-1 w-full focus:outline-none focus:border-purple-600"
+                className="text-xs font-mono bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 w-full focus:outline-none focus:border-purple-600"
               />
+              <button
+                type="button"
+                onClick={handleGenerateStripeDepositLink}
+                disabled={generatingStripe}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+              >
+                {generatingStripe ? "Creating..." : `💳 Generate $${depositDue.toLocaleString()} Link`}
+              </button>
             </div>
           )}
         </div>
