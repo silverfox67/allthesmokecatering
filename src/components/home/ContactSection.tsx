@@ -24,7 +24,7 @@ export function ContactSection() {
     eventType: "wedding",
     guestCount: "50",
     eventDate: "",
-    budgetOrPackage: "The Pitmaster Feast ($34.95/pp)",
+    budgetOrPackage: "The Pitmaster Feast ($36.95/pp)",
     message: "",
   });
 
@@ -217,7 +217,7 @@ export function ContactSection() {
                       eventType: "wedding",
                       guestCount: "50",
                       eventDate: "",
-                      budgetOrPackage: "The Pitmaster Feast ($34.95/pp)",
+                      budgetOrPackage: "The Pitmaster Feast ($36.95/pp)",
                       message: "",
                     });
                   }}

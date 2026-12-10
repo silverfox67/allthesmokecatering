@@ -39,7 +39,7 @@ export const PER_PERSON_PACKAGES: PerPersonPackage[] = [
   {
     id: 'southside-smoke',
     name: 'The Southside Smoke',
-    pricePerPerson: 24.95,
+    pricePerPerson: 29.95,
     minimumGuests: 20,
     tagline: 'Casual reunions, office lunches, and cookouts with authentic hardwood smoke.',
     description: 'An accessible, high-volume feast featuring classic Chicago smokehouse proteins slow-smoked over seasoned hickory and fruitwood.',
@@ -67,7 +67,7 @@ export const PER_PERSON_PACKAGES: PerPersonPackage[] = [
   {
     id: 'pitmaster-feast',
     name: 'The Pitmaster Feast',
-    pricePerPerson: 34.95,
+    pricePerPerson: 36.95,
     minimumGuests: 25,
     tagline: 'Our flagship corporate and private party spread with tender ribs and chops.',
     description: 'The definitive All The Smoke experience: signature pork ribs, turkey chops, and gourmet baked mac and cheese crafted for high-stakes celebrations.',

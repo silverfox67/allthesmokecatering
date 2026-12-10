@@ -38,7 +38,7 @@ export const CATEGORY_INFO: Record<CategoryKey, CategoryData> = {
     route: "/catering/per-person",
     badge: "★ 3 SIGNATURE TIERS • HARDWOOD LIVE-FIRE ★",
     title: "Per-Person Smokehouse Buffet",
-    priceAnchor: "Starting at $24.95 / person",
+    priceAnchor: "Starting at $29.95 / person",
     tagline: "Full buffet spreads for 20+ guests with hardwood smoked meats & scratch sides.",
     description:
       "Engineered for weddings, corporate galas, and backyard celebrations. Every tier includes your choice of seasoned hardwood-smoked proteins, scratch-made Southern sides, brioche buns, craft barbecue sauces, and complete disposable buffet setup.",

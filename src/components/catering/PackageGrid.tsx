@@ -31,7 +31,7 @@ const CATEGORIES: CategoryMeta[] = [
     key: "per-person",
     title: "Per-Person Buffet",
     countBadge: "3 Signature Tiers",
-    priceAnchor: "Starting at $24.95 / person",
+    priceAnchor: "Starting at $29.95 / person",
     tagline: "Full buffet spreads for 20+ guests with hardwood meats & scratch sides.",
     icon: "🍖",
     href: "/catering/per-person",
