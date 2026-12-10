@@ -107,6 +107,14 @@ export function Footer() {
             </p>
             <p>
               <Link
+                href="/terms"
+                className="min-h-[48px] inline-flex items-center gap-1.5 text-xs text-stone-300 hover:text-[#FF7A00] font-semibold transition-colors"
+              >
+                Terms of Service &amp; Refund Policy
+              </Link>
+            </p>
+            <p>
+              <Link
                 href="/app"
                 className="min-h-[48px] inline-flex items-center gap-1.5 text-[11px] text-amber-400/90 hover:text-amber-300 font-semibold transition-colors"
                 title="All The Smoke Customer Mobile App"
