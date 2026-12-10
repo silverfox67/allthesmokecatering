@@ -1,31 +1,8 @@
 // Cloudflare Pages Function: /api/admin/leads
-import { getSupabaseConfig, SUPABASE_SCHEMA, supabaseRequest } from '../_supabase.js';
+import { supabaseRequest } from '../_supabase.js';
 
 export async function onRequestGet(context) {
   const env = context.env || {};
-  const urlObj = new URL(context.request.url);
-  if (urlObj.searchParams.get('diagnose') === '1') {
-    const cfg = getSupabaseConfig(env);
-    if (!cfg.configured) {
-      return new Response(JSON.stringify({ configured: false }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-    const specRes = await fetch(`${cfg.url}/rest/v1/`, {
-      headers: {
-        apikey: cfg.key,
-        Authorization: `Bearer ${cfg.key}`,
-        'Accept-Profile': SUPABASE_SCHEMA,
-      },
-    });
-    const spec = await specRes.json().catch(() => null);
-    const leadsDef = spec?.definitions?.leads || spec?.components?.schemas?.leads || null;
-    return new Response(
-      JSON.stringify({ ok: specRes.ok, schema: SUPABASE_SCHEMA, leadsColumns: leadsDef?.properties || null, required: leadsDef?.required || null }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
   const res = await supabaseRequest(env, 'leads', {
     method: 'GET',
     query: 'select=*&order=created_at.desc&limit=200',
@@ -66,6 +43,45 @@ export async function onRequestGet(context) {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+export async function onRequestPost(context) {
+  try {
+    const env = context.env || {};
+    const body = await context.request.json();
+    const id = body.id || crypto.randomUUID();
+    const parsedTotal = Number(body.estimatedTotal);
+    const payload = {
+      id,
+      client_name: String(body.name || 'Unknown Client').trim(),
+      client_email: String(body.email || '').trim(),
+      client_phone: String(body.phone || '').trim(),
+      event_date: String(body.eventDate || 'Date Pending'),
+      event_type: String(body.eventType || body.serviceStyle || 'private'),
+      guest_count: String(body.guestCount || 25),
+      package_interest: String(body.packageName || 'Custom Inquiry'),
+      zip_code: String(body.deliveryAddress || ''),
+      estimated_total: Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : null,
+      notes: String(body.notes || ''),
+      status: String(body.status || 'new'),
+      source: String(body.source || 'Manual Phone Intake'),
+    };
+
+    const res = await supabaseRequest(env, 'leads', {
+      method: 'POST',
+      body: payload,
+    });
+
+    return new Response(JSON.stringify({ ok: res.ok, id, error: res.error }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ ok: false, error: err?.message || 'Insert failed' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 }
 
 export async function onRequestPatch(context) {

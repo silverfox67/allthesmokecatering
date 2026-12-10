@@ -348,6 +348,11 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
 
     const updated = [newEntry, ...leads];
     saveLeads(updated);
+    fetch("/api/admin/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newEntry),
+    }).catch(() => {});
     setShowIntakeModal(false);
     setNewLeadForm({
       name: "",
