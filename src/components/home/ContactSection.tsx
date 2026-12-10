@@ -25,6 +25,7 @@ export function ContactSection() {
     guestCount: "50",
     eventDate: "",
     budgetOrPackage: "The Pitmaster Feast ($36.95/pp)",
+    deliveryAddress: "",
     message: "",
   });
 
@@ -61,6 +62,7 @@ export function ContactSection() {
           guestCount: Number(formData.guestCount) || 50,
           eventDate: formData.eventDate || "Date Pending",
           packageName: formData.budgetOrPackage,
+          deliveryAddress: formData.deliveryAddress.trim() || "Venue TBD",
           notes: formData.message,
           serviceStyle: "Heated Drop-Off or On-Site Rig",
           website_url: honeypot,
@@ -218,6 +220,7 @@ export function ContactSection() {
                       guestCount: "50",
                       eventDate: "",
                       budgetOrPackage: "The Pitmaster Feast ($36.95/pp)",
+                      deliveryAddress: "",
                       message: "",
                     });
                   }}
@@ -392,6 +395,22 @@ export function ContactSection() {
                       <option value="Custom Pitmaster Consultation">Custom Pitmaster Consultation</option>
                     </select>
                   </div>
+                </div>
+
+                {/* 4b. Optional Venue / Neighborhood / ZIP */}
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-venue" className="font-bold text-stone-300 uppercase tracking-wider block text-xs">
+                    Venue / Neighborhood or ZIP <span className="text-stone-400 font-normal normal-case">(Optional)</span>
+                  </label>
+                  <input
+                    id="contact-venue"
+                    type="text"
+                    autoComplete="street-address"
+                    value={formData.deliveryAddress}
+                    onChange={(e) => handleInputChange("deliveryAddress", e.target.value)}
+                    placeholder="e.g. West Loop, Chicago 60607 or venue name"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl bg-[#FAF8F5] border border-stone-300 text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] transition-all font-medium"
+                  />
                 </div>
 
                 {/* 5. Message */}
