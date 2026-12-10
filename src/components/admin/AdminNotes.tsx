@@ -322,7 +322,7 @@ export function AdminNotes({ theme = "night" }: AdminNotesProps) {
           title: newNote.title,
           author: newNote.author,
           category: newNote.category,
-          categoryLabel: CATEGORY_META[newNote.category].label,
+          categoryLabel: (CATEGORY_META[newNote.category] ?? CATEGORY_META.general).label,
           priority: newNote.priority,
           whatAndWhy: newNote.whatAndWhy,
           attachments: newNote.attachments,
@@ -411,7 +411,7 @@ export function AdminNotes({ theme = "night" }: AdminNotesProps) {
       const inTitle = n.title.toLowerCase().includes(q);
       const inBody = n.whatAndWhy.toLowerCase().includes(q);
       const inAuthor = (n.author || "").toLowerCase().includes(q);
-      const inCat = CATEGORY_META[n.category].label.toLowerCase().includes(q);
+      const inCat = (CATEGORY_META[n.category] ?? CATEGORY_META.general).label.toLowerCase().includes(q);
       if (!inTitle && !inBody && !inAuthor && !inCat) return false;
     }
 

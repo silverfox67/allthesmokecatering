@@ -454,8 +454,9 @@ export function AdminPortal() {
                     isDay ? "text-[#1C1917]" : "text-white"
                   }`}
                 >
-                  PITMASTER OPS
-                  <span className="hidden sm:inline">ERATIONS</span>
+                  PITMASTER{" "}
+                  <span className="sm:hidden">OPS</span>
+                  <span className="hidden sm:inline">OPERATIONS</span>
                 </h1>
                 <span className="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#EA580C]/20 border border-[#EA580C]/50 text-[#FF8C38] hidden sm:inline-block">
                   Live
