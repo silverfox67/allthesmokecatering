@@ -3,8 +3,10 @@
 import React, { useState, useRef } from "react";
 import { SITE_CONFIG } from "@/config/site-config";
 import { CalendarDatePicker } from "@/components/forms/CalendarDatePicker";
+import { useLiveCateringPricing } from "@/utils/live-packages";
 
 export function ContactSection() {
+  const { packages: livePackages, bundles: liveBundles } = useLiveCateringPricing();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const formLoadedAtRef = useRef<number>(Date.now());
@@ -368,11 +370,22 @@ export function ContactSection() {
                       onChange={(e) => handleInputChange("budgetOrPackage", e.target.value)}
                       className="w-full min-h-[48px] px-3.5 rounded-xl bg-[#FAF8F5] border border-stone-300 text-stone-900 focus:outline-none focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] transition-all font-medium cursor-pointer"
                     >
-                      <option value="The Southside Smoke ($24.95/pp)">The Southside Smoke ($24.95/pp)</option>
-                      <option value="The Pitmaster Feast ($34.95/pp)">The Pitmaster Feast ($34.95/pp)</option>
-                      <option value="The Live-Fire Prime ($48.95/pp)">The Live-Fire Prime ($48.95/pp)</option>
-                      <option value="The Gameday Tailgate ($285 flat — 12-15 guests)">The Gameday Tailgate ($285 flat — 12-15 guests)</option>
-                      <option value="The Backyard Celebration ($495 flat — 20-25 guests)">The Backyard Celebration ($495 flat — 20-25 guests)</option>
+                      {livePackages.map((p) => {
+                        const label = `${p.name} ($${p.pricePerPerson.toFixed(2)}/pp)`;
+                        return (
+                          <option key={p.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                      {liveBundles.map((b) => {
+                        const label = `${b.name} ($${b.price.toFixed(0)} flat — ${b.serves})`;
+                        return (
+                          <option key={b.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
                       <option value="Heated Drop-Off Delivery ($1,000 - $2,500)">Heated Drop-Off Delivery ($1,000 - $2,500)</option>
                       <option value="On-Site Smoker Trailer Rig ($2,500 - $6,000)">On-Site Smoker Trailer Rig ($2,500 - $6,000)</option>
                       <option value="Large Festival / Gala ($6,000+)">Large Festival / Gala ($6,000+)</option>

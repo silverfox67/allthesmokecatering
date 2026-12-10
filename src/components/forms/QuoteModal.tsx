@@ -4,37 +4,9 @@ import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "@/config/site-config";
 import { CalendarDatePicker } from "./CalendarDatePicker";
 import {
-  PER_PERSON_PACKAGES,
-  TURNKEY_BUNDLES,
   MEAL_PREP_TIERS,
 } from "@/data/catering-packages";
-
-const ALL_PACKAGES = [
-  ...PER_PERSON_PACKAGES.map((p) => ({
-    id: p.id,
-    name: p.name,
-    category: "Per-Person Buffet",
-    categoryKey: "per-person" as const,
-    priceLabel: `$${p.pricePerPerson.toFixed(2)}/pp`,
-    sub: `Min ${p.minimumGuests} guests`,
-  })),
-  ...TURNKEY_BUNDLES.map((b) => ({
-    id: b.id,
-    name: b.name,
-    category: "Turnkey Party Pans",
-    categoryKey: "turnkey" as const,
-    priceLabel: `$${b.price.toFixed(2)} flat`,
-    sub: b.serves,
-  })),
-  ...MEAL_PREP_TIERS.map((m) => ({
-    id: m.id,
-    name: m.name,
-    category: "Weekly Meal Prep",
-    categoryKey: "meal-prep" as const,
-    priceLabel: `$${m.price.toFixed(2)} total`,
-    sub: `${m.mealCount} meals ($${m.pricePerMeal.toFixed(2)}/ea)`,
-  })),
-];
+import { useLiveCateringPricing } from "@/utils/live-packages";
 
 interface QuoteModalProps {
   isOpen?: boolean;
@@ -47,6 +19,33 @@ export function QuoteModal({
   onClose: controlledOnClose,
   defaultPackageId = "pitmaster-feast",
 }: QuoteModalProps) {
+  const { packages: livePackages, bundles: liveBundles } = useLiveCateringPricing();
+  const ALL_PACKAGES = [
+    ...livePackages.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: "Per-Person Buffet",
+      categoryKey: "per-person" as const,
+      priceLabel: `$${p.pricePerPerson.toFixed(2)}/pp`,
+      sub: `Min ${p.minimumGuests} guests`,
+    })),
+    ...liveBundles.map((b) => ({
+      id: b.id,
+      name: b.name,
+      category: "Turnkey Party Pans",
+      categoryKey: "turnkey" as const,
+      priceLabel: `$${b.price.toFixed(2)} flat`,
+      sub: b.serves,
+    })),
+    ...MEAL_PREP_TIERS.map((m) => ({
+      id: m.id,
+      name: m.name,
+      category: "Weekly Meal Prep",
+      categoryKey: "meal-prep" as const,
+      priceLabel: `$${m.price.toFixed(2)} total`,
+      sub: `${m.mealCount} meals ($${m.pricePerMeal.toFixed(2)}/ea)`,
+    })),
+  ];
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);

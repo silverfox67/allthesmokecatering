@@ -24,3 +24,7 @@ CREATE POLICY "Admin write menu_live_config"
   TO authenticated
   USING (true)
   WITH CHECK (true);
+
+GRANT USAGE ON SCHEMA allthesmoke TO anon, authenticated, service_role;
+GRANT ALL ON TABLE allthesmoke.menu_live_config TO service_role;
+GRANT SELECT ON TABLE allthesmoke.menu_live_config TO anon, authenticated;

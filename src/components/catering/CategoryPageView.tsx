@@ -5,13 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site-config";
 import {
-  PER_PERSON_PACKAGES,
-  TURNKEY_BUNDLES,
   MEAL_PREP_TIERS,
   PerPersonPackage,
   TurnkeyPartyBundle,
   MealPrepTier,
 } from "@/data/catering-packages";
+import { useLiveCateringPricing } from "@/utils/live-packages";
 import {
   PackageDetailModal,
   PackageModalData,
@@ -157,6 +156,7 @@ function SpotlightCard({
 }
 
 export function CategoryPageView({ category }: { category: CategoryKey }) {
+  const { packages: livePackages, bundles: liveBundles } = useLiveCateringPricing();
   const info = CATEGORY_INFO[category];
   const [modalData, setModalData] = useState<PackageModalData | null>(null);
 
@@ -307,7 +307,7 @@ export function CategoryPageView({ category }: { category: CategoryKey }) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch max-w-6xl mx-auto">
             {/* PER-PERSON CARDS */}
             {category === "per-person" &&
-              PER_PERSON_PACKAGES.map((pkg: PerPersonPackage) => {
+              livePackages.map((pkg: PerPersonPackage) => {
                 const isPopular = pkg.id === "pitmaster-feast";
                 return (
                   <SpotlightCard key={pkg.id} isHighlighted={isPopular}>
@@ -389,7 +389,7 @@ export function CategoryPageView({ category }: { category: CategoryKey }) {
 
             {/* TURNKEY CARDS */}
             {category === "turnkey" &&
-              TURNKEY_BUNDLES.map((bundle: TurnkeyPartyBundle) => {
+              liveBundles.map((bundle: TurnkeyPartyBundle) => {
                 const isPopular = bundle.popular;
                 return (
                   <SpotlightCard key={bundle.id} isHighlighted={isPopular}>

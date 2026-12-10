@@ -358,7 +358,14 @@ export function AdminPriceConfigurator({ theme, subTab }: AdminPriceConfigurator
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ liveOverrides, priceConfig: updated }),
-      }).catch((err) => console.warn("Remote price config sync warning:", err));
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && data.success === false) {
+            alert(`Saved locally, but Supabase sync failed: ${data.error || "Unknown error"}`);
+          }
+        })
+        .catch((err) => console.warn("Remote price config sync warning:", err));
     }
 
     setSaveToast(true);

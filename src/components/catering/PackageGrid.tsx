@@ -3,13 +3,12 @@
 import React, { useState, MouseEvent } from "react";
 import Link from "next/link";
 import {
-  PER_PERSON_PACKAGES,
-  TURNKEY_BUNDLES,
   MEAL_PREP_TIERS,
   PerPersonPackage,
   TurnkeyPartyBundle,
   MealPrepTier,
 } from "@/data/catering-packages";
+import { useLiveCateringPricing } from "@/utils/live-packages";
 import {
   PackageDetailModal,
   PackageModalData,
@@ -132,6 +131,7 @@ function SpotlightCard({
 }
 
 export function PackageGrid() {
+  const { packages: livePackages, bundles: liveBundles } = useLiveCateringPricing();
   const [activeTab, setActiveTab] = useState<TabKey>("per-person");
   const [modalData, setModalData] = useState<PackageModalData | null>(null);
 
@@ -154,7 +154,7 @@ export function PackageGrid() {
   // Render cards for a specific category (shared between Desktop grid & Mobile accordion)
   const renderCards = (category: TabKey) => {
     if (category === "per-person") {
-      return PER_PERSON_PACKAGES.map((pkg: PerPersonPackage) => {
+      return livePackages.map((pkg: PerPersonPackage) => {
         const isPopular = pkg.id === "pitmaster-feast";
         return (
           <SpotlightCard key={pkg.id} isHighlighted={isPopular}>
@@ -233,7 +233,7 @@ export function PackageGrid() {
     }
 
     if (category === "turnkey") {
-      return TURNKEY_BUNDLES.map((bundle: TurnkeyPartyBundle) => {
+      return liveBundles.map((bundle: TurnkeyPartyBundle) => {
         const isPopular = bundle.popular;
         return (
           <SpotlightCard key={bundle.id} isHighlighted={isPopular}>
