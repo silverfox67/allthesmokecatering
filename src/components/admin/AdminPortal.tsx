@@ -688,13 +688,13 @@ export function AdminPortal() {
 
             {/* Slide-out Panel */}
             <div
-              className={`relative w-72 max-w-[85vw] h-full p-4 flex flex-col z-10 shadow-2xl transition-all overflow-y-auto ${
+              className={`relative w-full max-w-md h-full p-4 flex flex-col z-10 shadow-2xl transition-all overflow-y-auto ${
                 isDay
                   ? "bg-[#FAF7F2] text-stone-900 border-r border-[#D8CEC1]"
                   : "bg-[#141417] text-white border-r border-zinc-800"
               }`}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-700/40">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-700/25">
                 <div className="flex items-center gap-2">
                   <div className="relative w-8 h-8">
                     <Image
@@ -706,14 +706,18 @@ export function AdminPortal() {
                   </div>
                   <div>
                     <h3 className="font-display text-sm font-bold">Pitmaster Operations</h3>
-                    <p className="text-[10px] text-zinc-400">Marion Bolden</p>
+                    <p className={`text-[10px] font-semibold ${isDay ? "text-stone-700" : "text-zinc-400"}`}>Marion Bolden</p>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold text-zinc-400 hover:text-white border border-zinc-700/60"
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold border transition-colors ${
+                    isDay
+                      ? "bg-white text-[#1C1917] border-[#C8A97E] hover:border-[#EA580C]"
+                      : "text-zinc-300 hover:text-white border-zinc-700/60"
+                  }`}
                 >
                   ✕
                 </button>
@@ -791,11 +795,15 @@ export function AdminPortal() {
               </nav>
 
               {/* Mobile Drawer Footer Actions */}
-              <div className="pt-3 border-t border-zinc-700/30 space-y-2">
+              <div className={`pt-3 border-t space-y-2 ${isDay ? "border-[#D8CEC1]" : "border-zinc-700/30"}`}>
                 <Link
                   href="/"
                   target="_blank"
-                  className="w-full py-2 px-3 rounded-xl border border-zinc-700 text-center text-xs font-semibold block text-zinc-300 hover:text-white"
+                  className={`w-full min-h-[48px] px-3 rounded-xl border text-center text-xs font-bold flex items-center justify-center transition-colors ${
+                    isDay
+                      ? "bg-white border-[#C8A97E] text-[#1C1917] hover:border-[#EA580C]"
+                      : "border-zinc-700 text-zinc-200 hover:text-white"
+                  }`}
                 >
                   View Public Site →
                 </Link>
@@ -803,7 +811,11 @@ export function AdminPortal() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full py-2 px-3 rounded-xl bg-red-950/40 border border-red-800/80 text-red-300 text-center text-xs font-bold block"
+                  className={`w-full min-h-[48px] px-3 rounded-xl border text-center text-xs font-bold flex items-center justify-center transition-colors ${
+                    isDay
+                      ? "bg-red-50 border-red-300 text-red-800 hover:bg-red-100"
+                      : "bg-red-950/60 border-red-800/80 text-red-200 hover:bg-red-950"
+                  }`}
                 >
                   Sign Out
                 </button>
