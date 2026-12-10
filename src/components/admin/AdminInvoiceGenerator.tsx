@@ -315,7 +315,7 @@ Website: https://allthesmokecatering.com`;
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-start p-3 sm:p-5 md:p-6 overflow-y-auto">
       {/* Top Action Bar (Hidden on print) */}
-      <div className="sticky top-0 z-50 w-full max-w-4xl mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-[#18181A]/95 border border-zinc-700/80 p-3 rounded-2xl shadow-2xl print:hidden">
+      <div className="sticky top-0 z-50 w-full max-w-4xl shrink-0 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-[#18181A]/95 border border-zinc-700/80 p-3 rounded-2xl shadow-2xl print:hidden">
         <div className="flex items-center justify-between gap-2.5 min-w-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="p-2 rounded-xl bg-[#FF7A00]/20 text-[#FF7A00] text-lg font-bold shrink-0">📄</span>
@@ -391,7 +391,7 @@ Website: https://allthesmokecatering.com`;
       )}
 
       {/* MAIN INVOICE SHEET (Formatted for Screen & Standard Letter Print) */}
-      <div className="mb-8 w-full max-w-4xl bg-white text-neutral-900 rounded-2xl shadow-2xl p-4 sm:p-10 md:p-12 print:m-0 print:p-8 print:shadow-none print:w-full print:max-w-none text-xs sm:text-sm font-sans relative overflow-hidden">
+      <div className="mb-8 w-full max-w-4xl shrink-0 bg-white text-neutral-900 rounded-2xl shadow-2xl p-4 sm:p-10 md:p-12 print:m-0 print:p-8 print:shadow-none print:w-full print:max-w-none text-xs sm:text-sm font-sans relative overflow-x-hidden">
         
         {/* 1. SMOKEHOUSE HEADER */}
         <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b-2 border-neutral-900">
