@@ -1054,8 +1054,8 @@ export function AdminNotes({ theme = "night" }: AdminNotesProps) {
           </div>
         ) : (
           filteredNotes.map((note) => {
-            const cat = CATEGORY_META[note.category];
-            const prio = PRIORITY_META[note.priority];
+            const cat = CATEGORY_META[note.category] ?? CATEGORY_META.general;
+            const prio = PRIORITY_META[note.priority] ?? PRIORITY_META.normal;
             const dateFormatted = new Date(note.createdAt).toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",

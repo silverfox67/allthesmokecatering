@@ -400,9 +400,9 @@ export function AdminPortal() {
             : "bg-[#121214]/95 border-b border-zinc-800 shadow-xl"
         }`}
       >
-        <div className="w-full px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div className="w-full px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left: Sidebar Toggle + Brand Identity */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {/* Desktop Sidebar Toggle Button */}
             <button
               type="button"
@@ -421,14 +421,14 @@ export function AdminPortal() {
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className={`md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              className={`md:hidden inline-flex items-center justify-center px-2.5 h-9 rounded-xl border text-xs font-bold transition-all cursor-pointer shrink-0 ${
                 isDay
                   ? "bg-[#FAF7F2] border-[#D8CEC1] text-stone-800 hover:border-[#EA580C]"
                   : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white"
               }`}
               title="Open Navigation Menu"
             >
-              <span className="text-sm font-bold">Menu</span>
+              <span className="text-xs font-bold">Menu</span>
             </button>
 
             {/* Brand Logo */}
@@ -447,31 +447,32 @@ export function AdminPortal() {
             </Link>
 
             {/* Pitmaster Identification */}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1
-                  className={`font-display text-sm sm:text-lg font-bold tracking-tight leading-tight ${
+                  className={`font-display text-xs sm:text-lg font-bold tracking-tight leading-tight truncate ${
                     isDay ? "text-[#1C1917]" : "text-white"
                   }`}
                 >
-                  PITMASTER OPERATIONS
+                  PITMASTER OPS
+                  <span className="hidden sm:inline">ERATIONS</span>
                 </h1>
                 <span className="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#EA580C]/20 border border-[#EA580C]/50 text-[#FF8C38] hidden sm:inline-block">
                   Live
                 </span>
               </div>
               <p
-                className={`text-[11px] ${
+                className={`text-[10px] sm:text-[11px] truncate ${
                   isDay ? "text-black font-extrabold" : "text-zinc-400"
                 }`}
               >
-                Marion Bolden • Chicago Live-Fire Catering
+                Marion Bolden <span className="hidden sm:inline">• Chicago Live-Fire Catering</span>
               </p>
             </div>
           </div>
 
           {/* Right Header Actions: Day / Night Theme Switcher + Site + Logout */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Day / Night Segmented Switcher */}
             <div
               className={`inline-flex p-0.5 sm:p-1 rounded-xl border text-[11px] sm:text-xs font-bold ${
@@ -521,7 +522,7 @@ export function AdminPortal() {
             <button
               type="button"
               onClick={handleLogout}
-              className={`inline-flex items-center px-3 sm:px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center px-2.5 sm:px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 isDay
                   ? "bg-white border-stone-400 text-black hover:text-red-700 hover:border-red-400"
                   : "bg-zinc-900 hover:bg-zinc-800 border-zinc-700 hover:border-red-500/80 text-zinc-300 hover:text-red-400"

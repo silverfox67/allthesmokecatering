@@ -538,7 +538,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
       </div>
 
       {/* 2. PIPELINE STAGE TABS */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+      <div className="flex flex-wrap items-center gap-1.5 pb-1">
         {[
           { key: "active", label: "Active Pipeline", count: activeCount },
           { key: "booked", label: "Booked & Confirmed", count: bookedCount },
@@ -676,7 +676,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
               <div key={lead.id} className="transition-colors">
                 {/* ONE-LINE COMPACT ROW (EXACT REPLICA OF USER SCREENSHOT 1) */}
                 <div
-                  className={`px-3 py-2.5 flex items-center justify-between gap-2.5 text-xs select-none transition-colors ${
+                  className={`px-3.5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs select-none transition-colors ${
                     isExpanded
                       ? isDay
                         ? "bg-[#FAF5EF]"
@@ -721,7 +721,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
                     </button>
 
                     {/* Client Name + Rec Date */}
-                    <div className="min-w-0 pr-1">
+                    <div className="min-w-0 flex-1 pr-1">
                       <button
                         type="button"
                         onClick={() => setBlowUpLead(lead)}
@@ -822,7 +822,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
                   </div>
 
                   {/* Right Cluster: DECOUPLED CLIENT & ADMIN ACTION ICONS */}
-                  <div className="flex items-center gap-1.5 shrink-0 pl-1">
+                  <div className="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-1.5 sm:pt-0 border-t border-zinc-800/30 sm:border-t-0">
                     {/* PRIMARY CLIENT ACTIONS (HIGH VISIBILITY CAPSULE) */}
                     <div className={`flex items-center gap-1 p-0.5 rounded-lg border ${
                       isDay
