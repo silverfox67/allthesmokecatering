@@ -84,7 +84,8 @@ export const PER_PERSON_PACKAGES: PerPersonPackage[] = [
       'Southern Baked Beans',
       'Traditional Mustard Potato Salad',
       'Scratch Southern Spaghetti',
-      'Cheesy Broccoli Casserole'
+      'Cheesy Broccoli Casserole',
+      'Creamy Southern Coleslaw'
     ],
     includes: [
       'Honey Butter Cornbread Squares',
