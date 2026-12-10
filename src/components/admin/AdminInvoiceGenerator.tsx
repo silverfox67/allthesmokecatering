@@ -315,20 +315,30 @@ Website: https://allthesmokecatering.com`;
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-start p-3 sm:p-5 md:p-6 overflow-y-auto">
       {/* Top Action Bar (Hidden on print) */}
-      <div className="sticky top-0 z-50 w-full max-w-4xl mb-4 flex items-center justify-between gap-3 bg-[#18181A]/95 border border-zinc-700/80 p-3 rounded-2xl shadow-2xl print:hidden">
-        <div className="flex items-center gap-2.5">
-          <span className="p-2 rounded-xl bg-[#FF7A00]/20 text-[#FF7A00] text-lg font-bold">📄</span>
-          <div>
-            <h2 className="text-white text-sm sm:text-base font-bold font-display tracking-wide">
-              SMOKEHOUSE INVOICE & CATERING CONTRACT
-            </h2>
-            <p className="text-xs text-zinc-400 hidden sm:block">
-              Itemized quote, 50% lock-in deposit, and payment terms for Marion's clients.
-            </p>
+      <div className="sticky top-0 z-50 w-full max-w-4xl mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-[#18181A]/95 border border-zinc-700/80 p-3 rounded-2xl shadow-2xl print:hidden">
+        <div className="flex items-center justify-between gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="p-2 rounded-xl bg-[#FF7A00]/20 text-[#FF7A00] text-lg font-bold shrink-0">📄</span>
+            <div className="min-w-0">
+              <h2 className="text-white text-xs sm:text-base font-bold font-display tracking-wide truncate">
+                SMOKEHOUSE INVOICE &amp; CATERING CONTRACT
+              </h2>
+              <p className="text-xs text-zinc-400 hidden sm:block">
+                Itemized quote, 50% lock-in deposit, and payment terms for Marion&apos;s clients.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="sm:hidden w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm shrink-0 transition"
+            title="Close Invoice Generator"
+          >
+            ✕
+          </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2 flex-wrap">
           {lead && (
             <button
               type="button"
@@ -364,7 +374,7 @@ Website: https://allthesmokecatering.com`;
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center font-bold text-sm transition"
+            className="hidden sm:flex w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white items-center justify-center font-bold text-sm transition"
             title="Close Invoice Generator"
           >
             ✕
@@ -381,7 +391,7 @@ Website: https://allthesmokecatering.com`;
       )}
 
       {/* MAIN INVOICE SHEET (Formatted for Screen & Standard Letter Print) */}
-      <div className="mb-8 w-full max-w-4xl bg-white text-neutral-900 rounded-2xl shadow-2xl p-6 sm:p-10 md:p-12 print:m-0 print:p-8 print:shadow-none print:w-full print:max-w-none text-xs sm:text-sm font-sans relative">
+      <div className="mb-8 w-full max-w-4xl bg-white text-neutral-900 rounded-2xl shadow-2xl p-4 sm:p-10 md:p-12 print:m-0 print:p-8 print:shadow-none print:w-full print:max-w-none text-xs sm:text-sm font-sans relative overflow-hidden">
         
         {/* 1. SMOKEHOUSE HEADER */}
         <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b-2 border-neutral-900">
@@ -468,20 +478,20 @@ Website: https://allthesmokecatering.com`;
                 onChange={(e) => setInvoice({ ...invoice, companyName: e.target.value })}
                 className="text-xs text-neutral-600 w-full border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] print:border-none"
               />
-              <div className="flex gap-2 text-xs text-neutral-600 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2 text-xs text-neutral-600 pt-1">
                 <input
                   type="text"
                   placeholder="Phone Number"
                   value={invoice.clientPhone}
                   onChange={(e) => setInvoice({ ...invoice, clientPhone: e.target.value })}
-                  className="border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] flex-1 print:border-none"
+                  className="border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-full sm:flex-1 min-w-0 print:border-none"
                 />
                 <input
                   type="text"
                   placeholder="Email Address"
                   value={invoice.clientEmail}
                   onChange={(e) => setInvoice({ ...invoice, clientEmail: e.target.value })}
-                  className="border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] flex-1 print:border-none"
+                  className="border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-full sm:flex-1 min-w-0 print:border-none"
                 />
               </div>
             </div>
@@ -501,21 +511,25 @@ Website: https://allthesmokecatering.com`;
                   className="font-bold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] flex-1 print:border-none"
                 />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500 font-medium">Guest Count:</span>
-                <input
-                  type="number"
-                  value={invoice.guestCount}
-                  onChange={(e) => setInvoice({ ...invoice, guestCount: Number(e.target.value) })}
-                  className="font-bold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-20 print:border-none"
-                />
-                <span className="text-neutral-500 font-medium ml-2">Window:</span>
-                <input
-                  type="text"
-                  value={invoice.servingWindow}
-                  onChange={(e) => setInvoice({ ...invoice, servingWindow: e.target.value })}
-                  className="text-xs font-semibold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] flex-1 print:border-none"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-neutral-500 font-medium shrink-0">Guest Count:</span>
+                  <input
+                    type="number"
+                    value={invoice.guestCount}
+                    onChange={(e) => setInvoice({ ...invoice, guestCount: Number(e.target.value) })}
+                    className="font-bold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-16 print:border-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="text-neutral-500 font-medium shrink-0 sm:ml-2">Window:</span>
+                  <input
+                    type="text"
+                    value={invoice.servingWindow}
+                    onChange={(e) => setInvoice({ ...invoice, servingWindow: e.target.value })}
+                    className="text-xs font-semibold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-full min-w-0 print:border-none"
+                  />
+                </div>
               </div>
               <div className="flex items-start gap-2 pt-1">
                 <span className="text-neutral-500 font-medium shrink-0">Location:</span>
@@ -532,7 +546,7 @@ Website: https://allthesmokecatering.com`;
         </div>
 
         {/* 3. ITEMIZED MENU & SERVICES TABLE */}
-        <div className="my-6">
+        <div className="my-6 overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b-2 border-neutral-900 text-[11px] font-black uppercase tracking-wider text-neutral-600">
@@ -554,20 +568,20 @@ Website: https://allthesmokecatering.com`;
                       className="w-full font-medium text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
                     />
                   </td>
-                  <td className="py-2.5 px-2 text-center">
+                  <td className="py-2.5 px-1 sm:px-2 text-center">
                     <input
                       type="number"
                       value={item.quantity}
                       onChange={(e) => handleUpdateItem(item.id, "quantity", Number(e.target.value))}
-                      className="w-12 text-center font-bold text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
+                      className="w-10 sm:w-12 text-center font-bold text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
                     />
                   </td>
-                  <td className="py-2.5 px-2 text-right">
+                  <td className="py-2.5 px-1 sm:px-2 text-right">
                     <input
                       type="number"
                       value={item.unitPrice}
                       onChange={(e) => handleUpdateItem(item.id, "unitPrice", Number(e.target.value))}
-                      className="w-20 text-right font-mono text-neutral-700 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
+                      className="w-14 sm:w-20 text-right font-mono text-neutral-700 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
                     />
                   </td>
                   <td className="py-2.5 pl-2 text-right font-mono font-bold text-neutral-900">
