@@ -36,7 +36,6 @@ export interface InvoiceData {
   enableStripe: boolean;
   stripePaymentLink: string;
   zelleRecipient: string;
-  cashAppHandle: string;
   checkPayableTo: string;
 }
 
@@ -104,7 +103,6 @@ export function AdminInvoiceGenerator({
     enableStripe: false,
     stripePaymentLink: "https://buy.stripe.com/live_example_link",
     zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
-    cashAppHandle: "$AllTheSmokeBBQ",
     checkPayableTo: "All The Smoke Catering (Marion Bolden)",
   });
 
@@ -222,7 +220,7 @@ export function AdminInvoiceGenerator({
     if (typeof window !== "undefined") {
       localStorage.setItem("ats_stripe_enabled", String(enabled));
     }
-    showToast(enabled ? "💳 Stripe checkout enabled on invoice!" : "Stripe disabled (using Zelle/CashApp)");
+    showToast(enabled ? "💳 Stripe checkout enabled on invoice!" : "Stripe disabled (using Zelle/Check)");
   };
 
   const handleStripeLinkChange = (url: string) => {
@@ -251,7 +249,7 @@ Remaining Balance: $${balanceDue.toLocaleString()} (Due Day-Of)
 
 Payment Options:
 • Zelle: ${invoice.zelleRecipient}
-• CashApp: ${invoice.cashAppHandle}
+• Check Payable To: ${invoice.checkPayableTo}
 ${invoice.enableStripe && invoice.stripePaymentLink ? `• Card/Stripe: ${invoice.stripePaymentLink}\n` : ""}
 Questions? Call Marion Bolden: (773) 707-9988
 Website: https://allthesmokecatering.com`;
@@ -659,10 +657,10 @@ Website: https://allthesmokecatering.com`;
               <p className="text-[10px] text-neutral-500">Recipient: Marion Bolden</p>
             </div>
 
-            {/* Option B: CashApp */}
+            {/* Option B: Business Check / Money Order */}
             <div className="p-2.5 rounded-lg bg-white border border-stone-200">
-              <p className="font-bold text-emerald-600">💵 CashApp:</p>
-              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.cashAppHandle}</p>
+              <p className="font-bold text-emerald-700">🏦 Check / Money Order:</p>
+              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.checkPayableTo}</p>
               <p className="text-[10px] text-neutral-500">Memo: {invoice.invoiceNumber}</p>
             </div>
 
