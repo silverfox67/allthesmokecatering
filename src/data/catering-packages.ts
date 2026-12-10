@@ -108,7 +108,7 @@ export const PER_PERSON_PACKAGES: PerPersonPackage[] = [
       'Slow-Smoked Savory Oxtails',
       'Smoked Turkey Chops'
     ],
-    sidesAllowed: 3,
+    sidesAllowed: 4,
     sideOptions: [
       '4-Cheese Baked Mac & Cheese',
       'Cheesy Broccoli Casserole',
