@@ -230,21 +230,15 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
       fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
-            setLeads((prev) => {
-              const existingIds = new Set(prev.map((l) => l.ticketId || l.id));
-              const remoteNew = (data.leads as PitmasterLead[]).filter(
-                (r) => !existingIds.has(r.ticketId || r.id)
-              );
-              const merged = remoteNew.length > 0 ? [...remoteNew, ...prev] : prev;
-              try {
-                localStorage.setItem("ats_pitmaster_leads", JSON.stringify(merged));
-              } catch {}
-              if (merged.length > 0 && !prefilledLead && !selectedLeadId) {
-                handleSelectLead(merged[0]);
-              }
-              return merged;
-            });
+          if (data?.ok && Array.isArray(data.leads)) {
+            const remoteLeads = data.leads as PitmasterLead[];
+            setLeads(remoteLeads);
+            try {
+              localStorage.setItem("ats_pitmaster_leads", JSON.stringify(remoteLeads));
+            } catch {}
+            if (remoteLeads.length > 0 && !prefilledLead && !selectedLeadId) {
+              handleSelectLead(remoteLeads[0]);
+            }
           }
         })
         .catch(() => {});

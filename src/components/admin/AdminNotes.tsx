@@ -213,10 +213,10 @@ export function AdminNotes({ theme = "night" }: AdminNotesProps) {
       }
       setIsLoaded(true);
 
-      fetch("/api/admin/notes")
+      fetch(`/api/admin/notes?t=${Date.now()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data && data.success && Array.isArray(data.notes) && data.notes.length > 0) {
+          if (data && data.success && Array.isArray(data.notes)) {
             setNotes(data.notes);
             try {
               localStorage.setItem("ats_admin_notes", JSON.stringify(data.notes));

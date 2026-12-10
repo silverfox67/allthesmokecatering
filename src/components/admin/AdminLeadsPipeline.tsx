@@ -221,20 +221,11 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
     fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
-          const existingIds = new Set(
-            initialList.map((l) => l.ticketId || l.id)
-          );
-          const remoteNew = (data.leads as PitmasterLead[]).filter(
-            (r) => !existingIds.has(r.ticketId || r.id)
-          );
-          if (remoteNew.length > 0) {
-            const merged = [...remoteNew, ...initialList];
-            setLeads(merged);
-            try {
-              localStorage.setItem("ats_pitmaster_leads", JSON.stringify(merged));
-            } catch {}
-          }
+        if (data?.ok && Array.isArray(data.leads)) {
+          setLeads(data.leads as PitmasterLead[]);
+          try {
+            localStorage.setItem("ats_pitmaster_leads", JSON.stringify(data.leads));
+          } catch {}
         }
       })
       .catch(() => {
