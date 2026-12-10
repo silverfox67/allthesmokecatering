@@ -422,7 +422,7 @@ Website: https://allthesmokecatering.com`;
                   type="text"
                   value={invoice.invoiceNumber}
                   onChange={(e) => setInvoice({ ...invoice, invoiceNumber: e.target.value })}
-                  className="font-mono font-bold border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-32 px-1 text-right print:border-none"
+                  className="font-mono font-bold text-neutral-900 bg-transparent border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-32 px-1 text-right print:border-none"
                 />
               </p>
               <p className="text-neutral-600">
@@ -431,7 +431,7 @@ Website: https://allthesmokecatering.com`;
                   type="text"
                   value={invoice.issueDate}
                   onChange={(e) => setInvoice({ ...invoice, issueDate: e.target.value })}
-                  className="border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-28 px-1 text-right print:border-none"
+                  className="text-neutral-900 bg-transparent border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-28 px-1 text-right print:border-none"
                 />
               </p>
               <p className="text-neutral-600">
@@ -440,7 +440,7 @@ Website: https://allthesmokecatering.com`;
                   type="text"
                   value={invoice.eventDate}
                   onChange={(e) => setInvoice({ ...invoice, eventDate: e.target.value })}
-                  className="font-bold text-neutral-900 border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-36 px-1 text-right print:border-none"
+                  className="font-bold text-neutral-900 bg-transparent border-b border-dashed border-neutral-400 focus:outline-none focus:border-[#FF7A00] w-36 px-1 text-right print:border-none"
                 />
               </p>
             </div>
@@ -630,7 +630,7 @@ Website: https://allthesmokecatering.com`;
                   type="number"
                   value={invoice.deliveryFee}
                   onChange={(e) => setInvoice({ ...invoice, deliveryFee: Number(e.target.value) })}
-                  className="w-16 font-mono text-right border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
+                  className="w-16 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
                 />
               </div>
             </div>
