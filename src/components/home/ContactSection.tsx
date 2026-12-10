@@ -22,7 +22,7 @@ export function ContactSection() {
     eventType: "wedding",
     guestCount: "50",
     eventDate: "",
-    budgetOrPackage: "The Pitmaster Feast ($30/pp)",
+    budgetOrPackage: "The Pitmaster Feast ($34.95/pp)",
     message: "",
   });
 
@@ -215,7 +215,7 @@ export function ContactSection() {
                       eventType: "wedding",
                       guestCount: "50",
                       eventDate: "",
-                      budgetOrPackage: "The Pitmaster Feast ($30/pp)",
+                      budgetOrPackage: "The Pitmaster Feast ($34.95/pp)",
                       message: "",
                     });
                   }}
@@ -368,10 +368,11 @@ export function ContactSection() {
                       onChange={(e) => handleInputChange("budgetOrPackage", e.target.value)}
                       className="w-full min-h-[48px] px-3.5 rounded-xl bg-[#FAF8F5] border border-stone-300 text-stone-900 focus:outline-none focus:border-[#EA580C] focus:ring-1 focus:ring-[#EA580C] transition-all font-medium cursor-pointer"
                     >
-                      <option value="The Pitmaster Feast ($30/pp)">The Pitmaster Feast ($30/pp)</option>
-                      <option value="Prime Brisket Experience ($35/pp)">Prime Brisket Experience ($35/pp)</option>
-                      <option value="Whole Smoked Turkey Chops ($28/pp)">Whole Smoked Turkey Chops ($28/pp)</option>
-                      <option value="Full Live-Fire Smokehouse ($45/pp)">Full Live-Fire Smokehouse ($45/pp)</option>
+                      <option value="The Southside Smoke ($24.95/pp)">The Southside Smoke ($24.95/pp)</option>
+                      <option value="The Pitmaster Feast ($34.95/pp)">The Pitmaster Feast ($34.95/pp)</option>
+                      <option value="The Live-Fire Prime ($48.95/pp)">The Live-Fire Prime ($48.95/pp)</option>
+                      <option value="The Gameday Tailgate ($285 flat — 12-15 guests)">The Gameday Tailgate ($285 flat — 12-15 guests)</option>
+                      <option value="The Backyard Celebration ($495 flat — 20-25 guests)">The Backyard Celebration ($495 flat — 20-25 guests)</option>
                       <option value="Heated Drop-Off Delivery ($1,000 - $2,500)">Heated Drop-Off Delivery ($1,000 - $2,500)</option>
                       <option value="On-Site Smoker Trailer Rig ($2,500 - $6,000)">On-Site Smoker Trailer Rig ($2,500 - $6,000)</option>
                       <option value="Large Festival / Gala ($6,000+)">Large Festival / Gala ($6,000+)</option>
