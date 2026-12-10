@@ -223,6 +223,8 @@ export async function onRequestPost(context) {
     }
 
     // 4. Persist lead to Supabase `allthesmoke.leads` (non-blocking)
+    let dbSaved = false;
+    let dbError = null;
     try {
       const zipMatch = String(deliveryAddress || '').match(/\b\d{5}\b/);
       const notesLines = [
@@ -238,25 +240,34 @@ export async function onRequestPost(context) {
         .filter(Boolean)
         .join('\n');
 
-      await supabaseRequest(env, 'leads', {
+      const parsedTotal = Number(rawData.estimatedTotal);
+      const leadPayload = {
+        id: crypto.randomUUID(),
+        client_name: name,
+        client_email: email,
+        client_phone: phone,
+        event_date: eventDate,
+        event_type: rawData.eventType || serviceStyle,
+        guest_count: guestCount,
+        package_interest: packageName,
+        zip_code: rawData.zipCode || (zipMatch ? zipMatch[0] : ''),
+        estimated_total: Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : null,
+        notes: notesLines,
+        status: 'new',
+        source: rawData.source || 'catering_quote_form',
+      };
+
+      const dbRes = await supabaseRequest(env, 'leads', {
         method: 'POST',
-        body: {
-          id: crypto.randomUUID(),
-          client_name: name,
-          client_email: email,
-          client_phone: phone,
-          event_date: eventDate,
-          event_type: rawData.eventType || serviceStyle,
-          guest_count: guestCount,
-          package_interest: packageName,
-          zip_code: rawData.zipCode || (zipMatch ? zipMatch[0] : ''),
-          estimated_total: rawData.estimatedTotal ? String(rawData.estimatedTotal) : '',
-          notes: notesLines,
-          status: 'new',
-          source: rawData.source || 'catering_quote_form',
-        },
+        body: leadPayload,
       });
+      dbSaved = dbRes.ok;
+      dbError = dbRes.error || null;
+      if (!dbRes.ok) {
+        console.warn('Supabase lead insert failed:', dbRes.error);
+      }
     } catch (dbErr) {
+      dbError = dbErr?.message || 'Unknown DB error';
       console.warn('Supabase lead insert error:', dbErr);
     }
 
@@ -264,6 +275,8 @@ export async function onRequestPost(context) {
       JSON.stringify({
         success: true,
         ticketId,
+        dbSaved,
+        dbError,
         message: 'Catering quote submitted successfully. Marion Bolden will contact you within 12 business hours.',
         orderSummary: {
           client: name,

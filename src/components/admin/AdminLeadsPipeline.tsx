@@ -270,22 +270,20 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
   };
 
   const handleUpdateStatus = (id: string, newStatus: LeadStatus) => {
-    const target = leads.find((l) => l.id === id);
     const updated = leads.map((l) => (l.id === id ? { ...l, status: newStatus } : l));
     saveLeads(updated);
     fetch("/api/admin/leads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketId: target?.ticketId || id, status: newStatus }),
+      body: JSON.stringify({ id, status: newStatus }),
     }).catch(() => {});
   };
 
   const handleDeleteLead = (id: string) => {
     if (confirm("Delete this lead from the pipeline?")) {
-      const target = leads.find((l) => l.id === id);
       const updated = leads.filter((l) => l.id !== id);
       saveLeads(updated);
-      fetch(`/api/admin/leads?ticketId=${encodeURIComponent(target?.ticketId || id)}`, {
+      fetch(`/api/admin/leads?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       }).catch(() => {});
       setSelectedLeadIds((prev) => {
