@@ -72,10 +72,10 @@ export function AdminInvoiceGenerator({
     lineItems: [
       {
         id: "item-1",
-        description: "The Pitmaster Feast ($30/pp) — Hardwood Smoked Brisket & St. Louis Ribs",
+        description: "The Pitmaster Feast ($36.95/pp) — Hardwood Smoked Brisket & St. Louis Ribs",
         quantity: 35,
-        unitPrice: 30,
-        total: 1050,
+        unitPrice: 36.95,
+        total: 1293.25,
       },
       {
         id: "item-2",
@@ -113,8 +113,17 @@ export function AdminInvoiceGenerator({
   useEffect(() => {
     if (lead) {
       const gCount = Number(lead.guestCount) || 35;
-      const pkgPrice = lead.packageName?.includes("45") ? 45 : 30;
-      const basePkgTotal = gCount * pkgPrice;
+      const priceMatch = lead.packageName?.match(/\$(\d+(?:\.\d{1,2})?)/);
+      const parsedPkgPrice = priceMatch ? Number(priceMatch[1]) : NaN;
+      const pkgPrice =
+        Number.isFinite(parsedPkgPrice) && parsedPkgPrice > 0
+          ? parsedPkgPrice
+          : lead.packageName?.toLowerCase().includes("southside")
+          ? 29.95
+          : lead.packageName?.toLowerCase().includes("live-fire") || lead.packageName?.includes("48")
+          ? 48.95
+          : 36.95;
+      const basePkgTotal = Number((gCount * pkgPrice).toFixed(2));
 
       // Clean ticket number for invoice ID
       const invNum = lead.ticketId ? lead.ticketId.replace("ATS-QUOTE", "ATS-INV") : `ATS-INV-${Math.floor(1000 + Math.random() * 9000)}`;
