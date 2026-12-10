@@ -756,11 +756,14 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
                       </span>
                     </div>
 
-                    {/* Package Dash / Short Name (High-Contrast Black in Day mode) */}
-                    <div className={`hidden xl:block text-[11px] truncate max-w-[150px] shrink-0 font-bold ${
-                      isDay ? "text-black" : "text-stone-200"
-                    }`}>
-                      {lead.packageName ? lead.packageName.split("(")[0].trim() : "—"}
+                    {/* Package Name + Price (High-Contrast Black in Day mode) */}
+                    <div
+                      className={`hidden xl:block text-[11px] truncate max-w-[220px] shrink-0 font-bold ${
+                        isDay ? "text-black" : "text-stone-200"
+                      }`}
+                      title={lead.packageName}
+                    >
+                      {lead.packageName || "—"}
                     </div>
 
                     {/* Phone Number */}
