@@ -1,8 +1,31 @@
 // Cloudflare Pages Function: /api/admin/leads
-import { supabaseRequest } from '../_supabase.js';
+import { getSupabaseConfig, SUPABASE_SCHEMA, supabaseRequest } from '../_supabase.js';
 
 export async function onRequestGet(context) {
   const env = context.env || {};
+  const urlObj = new URL(context.request.url);
+  if (urlObj.searchParams.get('diagnose') === '1') {
+    const cfg = getSupabaseConfig(env);
+    if (!cfg.configured) {
+      return new Response(JSON.stringify({ configured: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const specRes = await fetch(`${cfg.url}/rest/v1/`, {
+      headers: {
+        apikey: cfg.key,
+        Authorization: `Bearer ${cfg.key}`,
+        'Accept-Profile': SUPABASE_SCHEMA,
+      },
+    });
+    const spec = await specRes.json().catch(() => null);
+    const leadsDef = spec?.definitions?.leads || spec?.components?.schemas?.leads || null;
+    return new Response(
+      JSON.stringify({ ok: specRes.ok, schema: SUPABASE_SCHEMA, leadsColumns: leadsDef?.properties || null, required: leadsDef?.required || null }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
   const res = await supabaseRequest(env, 'leads', {
     method: 'GET',
     query: 'select=*&order=created_at.desc&limit=200',
