@@ -67,6 +67,7 @@ export async function onRequestPost(context) {
       clientName,
       sentBy = "Admin",
       senderEmail = "info@allthesmokecatering.com",
+      invoiceAttachment = null,
     } = data;
 
     if (!recipientEmail || !messageContent) {
@@ -88,6 +89,65 @@ export async function onRequestPost(context) {
 
     const emailSubject = subject || "Regarding Your Catering Inquiry | All The Smoke BBQ";
     const apiKey = env.BREVO_API_KEY || env.BREVO_KEY || env.BREVO_TOKEN || env.SENDINBLUE_API_KEY;
+
+    const escapeHtml = (val) =>
+      String(val || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const invoiceBlockHtml =
+      invoiceAttachment && invoiceAttachment.invoiceUrl
+        ? `
+          <div style="margin: 24px 0; border: 2px solid #EA580C; border-radius: 12px; overflow: hidden; background: #FFFFFF;">
+            <div style="background: #141210; padding: 14px 18px; border-bottom: 1px solid #292524;">
+              <p style="margin: 0; color: #FF8C38; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px;">
+                ★ Official Catering Invoice &amp; Deposit ★
+              </p>
+              <p style="margin: 4px 0 0 0; color: #FFFFFF; font-size: 16px; font-weight: bold;">
+                ${escapeHtml(invoiceAttachment.invoiceNumber || "Smokehouse Invoice")}
+              </p>
+            </div>
+            <div style="padding: 18px; color: #1C1917; font-size: 14px;">
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
+                <tr>
+                  <td style="padding: 6px 0; color: #57534E; font-size: 13px;">Event Date:</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: bold; color: #1C1917;">${escapeHtml(invoiceAttachment.eventDate || "Pending")}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #57534E; font-size: 13px;">Guest Count:</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: bold; color: #1C1917;">${Number(invoiceAttachment.guestCount || 0)} Guests</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #57534E; font-size: 13px;">Total Contract Balance:</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: bold; color: #1C1917;">$${Number(invoiceAttachment.totalAmount || 0).toLocaleString()}</td>
+                </tr>
+                <tr style="border-top: 1px solid #E7E5E4;">
+                  <td style="padding: 10px 0 4px 0; font-weight: bold; color: #9A3412; font-size: 14px;">50% Lock-In Deposit Due Now:</td>
+                  <td style="padding: 10px 0 4px 0; text-align: right; font-weight: bold; color: #EA580C; font-size: 18px;">$${Number(invoiceAttachment.depositDue || 0).toLocaleString()}</td>
+                </tr>
+              </table>
+
+              <div style="text-align: center; margin-top: 16px;">
+                <a href="${escapeHtml(invoiceAttachment.invoiceUrl)}" style="display: inline-block; background: #EA580C; color: #FFFFFF; padding: 13px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; text-decoration: none;">
+                  View Full Invoice &amp; Pay $${Number(invoiceAttachment.depositDue || 0).toLocaleString()} Deposit &rarr;
+                </a>
+              </div>
+              ${
+                invoiceAttachment.stripeUrl
+                  ? `<p style="margin: 12px 0 0 0; text-align: center; font-size: 12px;">
+                       <a href="${escapeHtml(invoiceAttachment.stripeUrl)}" style="color: #7C3AED; font-weight: bold; text-decoration: underline;">Or Pay Deposit Directly via Stripe (Card / Apple Pay / Bank) &rarr;</a>
+                     </p>`
+                  : ""
+              }
+              <p style="margin: 12px 0 0 0; text-align: center; font-size: 11px; color: #78716C;">
+                Zelle (boldenmarion83@gmail.com / (773) 707-9988) &amp; Corporate Check also accepted on invoice.
+              </p>
+            </div>
+          </div>
+        `
+        : "";
 
     let emailSent = false;
     let dispatchError = null;
@@ -120,6 +180,7 @@ export async function onRequestPost(context) {
                   <div style="font-size: 15px; line-height: 1.6; color: #292524; margin: 0 0 16px 0;">
                     ${messageContent.replace(/\n/g, "<br>")}
                   </div>
+                  ${invoiceBlockHtml}
                   <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2DACF; color: #57534E; font-size: 13px;">
                     <p style="margin: 0; font-weight: bold; color: #1C1917; font-size: 14px;">Marion Bolden &amp; The All The Smoke Pitmaster Team</p>
                     <p style="margin: 4px 0 0 0;">📞 Direct Line: (773) 707-9988</p>

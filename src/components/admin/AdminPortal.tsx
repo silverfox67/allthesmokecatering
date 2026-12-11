@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AdminLogin } from "./AdminLogin";
 import { AdminNotes } from "./AdminNotes";
 import { AdminLeadsPipeline, PitmasterLead } from "./AdminLeadsPipeline";
+import { AttachedInvoiceSummary } from "./AdminInvoiceGenerator";
 import { AdminEmailHub } from "./AdminEmailHub";
 import { AdminCalendar } from "./AdminCalendar";
 import { AdminTodoList } from "./AdminTodoList";
@@ -132,6 +133,7 @@ export function AdminPortal() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [selectedLeadForEmail, setSelectedLeadForEmail] = useState<PitmasterLead | null>(null);
+  const [attachedInvoiceForEmail, setAttachedInvoiceForEmail] = useState<AttachedInvoiceSummary | null>(null);
 
   const currentSubTab: string | undefined =
     subTabs[activeTab] ?? SUB_TABS[activeTab]?.[0]?.key;
@@ -835,6 +837,12 @@ export function AdminPortal() {
                 subTab={currentSubTab}
                 onSelectLeadForEmail={(lead) => {
                   setSelectedLeadForEmail(lead);
+                  setAttachedInvoiceForEmail(null);
+                  goTo("emails", "compose");
+                }}
+                onEmailInvoice={(lead, attachment) => {
+                  setSelectedLeadForEmail(lead);
+                  setAttachedInvoiceForEmail(attachment);
                   goTo("emails", "compose");
                 }}
               />
@@ -846,6 +854,8 @@ export function AdminPortal() {
                 theme={theme}
                 subTab={currentSubTab}
                 prefilledLead={selectedLeadForEmail || undefined}
+                prefilledInvoice={attachedInvoiceForEmail || undefined}
+                onClearPrefilledInvoice={() => setAttachedInvoiceForEmail(null)}
               />
             )}
 

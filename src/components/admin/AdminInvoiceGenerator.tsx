@@ -39,12 +39,25 @@ export interface InvoiceData {
   checkPayableTo: string;
 }
 
+export interface AttachedInvoiceSummary {
+  leadId: string;
+  invoiceNumber: string;
+  invoiceUrl: string;
+  stripeUrl?: string;
+  eventDate: string;
+  guestCount: number;
+  packageName: string;
+  totalAmount: number;
+  depositDue: number;
+}
+
 interface AdminInvoiceGeneratorProps {
   theme?: AdminTheme;
   lead?: PitmasterLead | null;
   isOpen: boolean;
   onClose: () => void;
   onSaveLeadTotal?: (leadId: string, newTotal: number) => void;
+  onEmailInvoice?: (lead: PitmasterLead, attachment: AttachedInvoiceSummary) => void;
 }
 
 export function AdminInvoiceGenerator({
@@ -53,6 +66,7 @@ export function AdminInvoiceGenerator({
   isOpen,
   onClose,
   onSaveLeadTotal,
+  onEmailInvoice,
 }: AdminInvoiceGeneratorProps) {
   const isDay = theme === "day";
 
@@ -108,6 +122,7 @@ export function AdminInvoiceGenerator({
 
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
   const [generatingStripe, setGeneratingStripe] = useState(false);
+  const [preparingEmail, setPreparingEmail] = useState(false);
 
   // Populate from lead prop whenever a lead is selected
   useEffect(() => {
@@ -282,6 +297,89 @@ export function AdminInvoiceGenerator({
     window.print();
   };
 
+  // Save Live Invoice + Generate Stripe Deposit Link (if needed) & Open Email Composer
+  const handleEmailInvoice = async () => {
+    if (!lead || !onEmailInvoice) return;
+    setPreparingEmail(true);
+    try {
+      let liveStripeUrl =
+        invoice.stripePaymentLink && !invoice.stripePaymentLink.includes("live_example_link")
+          ? invoice.stripePaymentLink
+          : "";
+
+      if (!liveStripeUrl && depositDue >= 1) {
+        try {
+          const checkoutRes = await fetch("/api/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              leadId: lead.id,
+              ticketId: lead.ticketId || invoice.invoiceNumber,
+              clientName: invoice.clientName,
+              clientEmail: invoice.clientEmail,
+              amountUsd: depositDue,
+              description: `${invoice.invoiceNumber} — ${invoice.depositPercent}% Catering Deposit (${invoice.clientName || "Client"})`,
+            }),
+          });
+          const checkoutData = await checkoutRes.json();
+          if (checkoutRes.ok && checkoutData?.ok && checkoutData?.url) {
+            liveStripeUrl = checkoutData.url;
+            handleStripeLinkChange(liveStripeUrl);
+          }
+        } catch {
+          // Continue saving invoice even if Stripe link generation hits a transient error
+        }
+      }
+
+      const invoicePayload: InvoiceData = {
+        ...invoice,
+        enableStripe: true,
+        stripePaymentLink: liveStripeUrl,
+      };
+      setInvoice(invoicePayload);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("ats_stripe_enabled", "true");
+      }
+
+      const invoiceId = lead.id || invoice.invoiceNumber;
+      const saveRes = await fetch("/api/invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoiceId,
+          leadId: lead.id,
+          invoice: invoicePayload,
+        }),
+      });
+      const saveData = await saveRes.json();
+      if (!saveRes.ok || !saveData?.ok || !saveData?.url) {
+        showToast(saveData?.error || "Could not save live invoice link");
+        return;
+      }
+
+      if (onSaveLeadTotal) {
+        onSaveLeadTotal(lead.id, totalAmount);
+      }
+
+      onEmailInvoice(lead, {
+        leadId: lead.id,
+        invoiceNumber: invoice.invoiceNumber,
+        invoiceUrl: saveData.url,
+        stripeUrl: liveStripeUrl || undefined,
+        eventDate: invoice.eventDate,
+        guestCount: invoice.guestCount,
+        packageName: invoice.lineItems[0]?.description || lead.packageName || "Catering Package",
+        totalAmount,
+        depositDue,
+      });
+      onClose();
+    } catch {
+      showToast("Network error preparing invoice email");
+    } finally {
+      setPreparingEmail(false);
+    }
+  };
+
   // Copy SMS / Text Friendly Summary
   const handleCopySMS = () => {
     const text = `🔥 All The Smoke BBQ & Catering — Event Agreement
@@ -373,6 +471,19 @@ Website: https://allthesmokecatering.com`;
             <span>🖨️</span>
             <span>Print / PDF</span>
           </button>
+
+          {lead && onEmailInvoice && (
+            <button
+              type="button"
+              onClick={handleEmailInvoice}
+              disabled={preparingEmail}
+              className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
+              title="Save live invoice link & attach to email reply"
+            >
+              <span>✉️</span>
+              <span>{preparingEmail ? "Preparing..." : "Email Invoice"}</span>
+            </button>
+          )}
 
           <button
             type="button"

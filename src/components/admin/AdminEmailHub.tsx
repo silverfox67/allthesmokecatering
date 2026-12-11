@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { PitmasterLead, LeadStatus } from "./AdminLeadsPipeline";
+import { AttachedInvoiceSummary } from "./AdminInvoiceGenerator";
 import { AdminGuide } from "./AdminGuide";
 
 export interface SentMessage {
@@ -29,6 +30,8 @@ export interface InboundEmail {
 export interface AdminEmailHubProps {
   theme?: "day" | "night" | "dark" | "butcher-paper";
   prefilledLead?: PitmasterLead;
+  prefilledInvoice?: AttachedInvoiceSummary;
+  onClearPrefilledInvoice?: () => void;
   subTab?: string;
 }
 
@@ -164,7 +167,13 @@ const getStatusBadge = (status: LeadStatus, isDay: boolean) => {
   }
 };
 
-export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminEmailHubProps) {
+export function AdminEmailHub({
+  theme = "night",
+  prefilledLead,
+  prefilledInvoice,
+  onClearPrefilledInvoice,
+  subTab,
+}: AdminEmailHubProps) {
   const isDay = theme === "day" || theme === "butcher-paper";
   const [localTabOverride, setLocalTabOverride] = useState<"inbox" | "sent" | "compose" | null>(null);
   const activeTab: "inbox" | "sent" | "compose" =
@@ -194,6 +203,7 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
   const [senderAlias, setSenderAlias] = useState<"info@allthesmokecatering.com" | "marion@allthesmokecatering.com">("info@allthesmokecatering.com");
   const [replySubject, setReplySubject] = useState("");
   const [replyBody, setReplyBody] = useState(""); // Starts empty so Marion can type his own response!
+  const [attachedInvoice, setAttachedInvoice] = useState<AttachedInvoiceSummary | null>(prefilledInvoice || null);
   const [isSending, setIsSending] = useState(false);
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
   const [errorAlert, setErrorAlert] = useState<string | null>(null);
@@ -272,10 +282,23 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
     }
   }, [prefilledLead]);
 
+  useEffect(() => {
+    if (prefilledInvoice) {
+      setAttachedInvoice(prefilledInvoice);
+      setReplySubject(`Your Catering Quote & Invoice (${prefilledInvoice.invoiceNumber}) | All The Smoke BBQ & Catering`);
+      const firstName = (prefilledLead?.name || "there").split(" ")[0];
+      setReplyBody(
+        `Hi ${firstName},\n\nThank you for reaching out to All The Smoke BBQ & Catering! Attached below is your itemized catering invoice for ${prefilledInvoice.eventDate} (${prefilledInvoice.guestCount} guests).\n\nYou can click the button below to review the full breakdown, print or save a PDF for your records, and pay your 50% deposit online to lock in your date.\n\nFeel free to reply here or call/text me directly at (773) 707-9988 if you'd like to adjust anything!\n\nBest,\nMarion Bolden\nPitmaster & Owner, All The Smoke BBQ & Catering\n(773) 707-9988 | allthesmokecatering.com`
+      );
+    }
+  }, [prefilledInvoice, prefilledLead]);
+
   const handleSelectLead = (lead: PitmasterLead) => {
     setSelectedLeadId(lead.id);
     setReplySubject(`Re: Catering Inquiry for ${lead.name} — All The Smoke BBQ`);
     setReplyBody(""); // Empty by default so Marion can write freely!
+    setAttachedInvoice(null);
+    onClearPrefilledInvoice?.();
     setErrorAlert(null);
   };
 
@@ -304,6 +327,7 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
           subject: subjectToSend,
           messageContent: bodyToSend,
           senderEmail: senderAlias,
+          invoiceAttachment: attachedInvoice || undefined,
         }),
       });
 
@@ -326,14 +350,27 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
       const updatedMsgs = [newMsg, ...messages];
       setMessages(updatedMsgs);
 
-      // Auto update lead status to "quoted" if replying to an existing lead
+      // Auto update lead status to "quoted" if replying to an existing lead (or if invoice attached)
+      const shouldMarkQuoted =
+        !customRecipientEmail.trim() &&
+        currentLead &&
+        (currentLead.status === "new" || (attachedInvoice && currentLead.status === "contacted"));
+
       const updatedLeads = leads.map((l) => {
-        if (!customRecipientEmail.trim() && currentLead && l.id === currentLead.id && l.status === "new") {
+        if (shouldMarkQuoted && currentLead && l.id === currentLead.id) {
           return { ...l, status: "quoted" as LeadStatus };
         }
         return l;
       });
       setLeads(updatedLeads);
+
+      if (shouldMarkQuoted && currentLead) {
+        fetch("/api/admin/leads", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: currentLead.id, status: "quoted" }),
+        }).catch(() => {});
+      }
 
       if (typeof window !== "undefined") {
         localStorage.setItem("ats_admin_sent_messages", JSON.stringify(updatedMsgs));
@@ -341,8 +378,14 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
         window.dispatchEvent(new Event("storage"));
       }
 
-      setSuccessAlert(`Email sent to ${targetName} (${targetEmail}) from ${senderAlias}!`);
+      setSuccessAlert(
+        attachedInvoice
+          ? `Email + Live Invoice (${attachedInvoice.invoiceNumber}) sent to ${targetName} (${targetEmail})!`
+          : `Email sent to ${targetName} (${targetEmail}) from ${senderAlias}!`
+      );
       setReplyBody(""); // Reset composer after sending
+      setAttachedInvoice(null);
+      onClearPrefilledInvoice?.();
       if (customRecipientEmail.trim()) {
         setCustomRecipientEmail("");
         setCustomRecipientName("");
@@ -1383,6 +1426,50 @@ export function AdminEmailHub({ theme = "night", prefilledLead, subTab }: AdminE
                       }`}
                     />
                   </div>
+
+                  {attachedInvoice && (
+                    <div
+                      className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                        isDay
+                          ? "bg-orange-50 border-orange-300 text-neutral-900"
+                          : "bg-[#FF7A00]/10 border-[#FF7A00]/40 text-stone-100"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#FF7A00]">
+                          📄 Live Invoice Attached: {attachedInvoice.invoiceNumber}
+                        </p>
+                        <p className={`text-[11px] font-semibold mt-0.5 ${isDay ? "text-neutral-700" : "text-stone-300"}`}>
+                          Total: ${attachedInvoice.totalAmount.toLocaleString()} • 50% Deposit Button: ${attachedInvoice.depositDue.toLocaleString()}
+                          {attachedInvoice.stripeUrl ? " (Stripe Ready)" : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={attachedInvoice.invoiceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C84A0A] text-white text-[11px] font-bold transition"
+                        >
+                          Preview Invoice ↗
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAttachedInvoice(null);
+                            onClearPrefilledInvoice?.();
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                            isDay
+                              ? "border-stone-400 text-stone-800 hover:bg-stone-200"
+                              : "border-zinc-700 text-stone-300 hover:bg-zinc-800"
+                          }`}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Dispatch Banner & Action Bar */}
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">

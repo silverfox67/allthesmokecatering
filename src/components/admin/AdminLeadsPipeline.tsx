@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { AdminInvoiceGenerator } from "./AdminInvoiceGenerator";
+import { AdminInvoiceGenerator, AttachedInvoiceSummary } from "./AdminInvoiceGenerator";
 import { AdminQuickMessageModal } from "./AdminQuickMessageModal";
 import { AdminGuide } from "./AdminGuide";
 
@@ -152,11 +152,12 @@ const STATUS_CONFIG: Record<
 interface AdminLeadsPipelineProps {
   theme?: "dark" | "butcher-paper" | "day" | "night";
   onSelectLeadForEmail?: (lead: PitmasterLead) => void;
+  onEmailInvoice?: (lead: PitmasterLead, attachment: AttachedInvoiceSummary) => void;
   /** "pipeline" | "messages" | "promo" (defaults to "pipeline") */
   subTab?: string;
 }
 
-export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subTab }: AdminLeadsPipelineProps) {
+export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEmailInvoice, subTab }: AdminLeadsPipelineProps) {
   const isDay = theme === "day" || theme === "butcher-paper";
   const tab = subTab === "messages" || subTab === "promo" ? subTab : "pipeline";
 
@@ -1919,6 +1920,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, subT
           const updated = leads.map((l) => (l.id === leadId ? { ...l, estimatedTotal: newTotal } : l));
           saveLeads(updated);
         }}
+        onEmailInvoice={onEmailInvoice}
         theme={theme as any}
       />
 
