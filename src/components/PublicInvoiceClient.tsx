@@ -199,8 +199,8 @@ export function PublicInvoiceClient() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 pb-6 border-b-2 border-neutral-900">
           <div className="flex items-start gap-4">
             <img
-              src="/images/ats-logo-transparent.png"
-              alt="All The Smoke Logo"
+              src="/brand/allthesmoke-logo.png"
+              alt="All The Smoke Catering Logo"
               className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
             />
             <div>
