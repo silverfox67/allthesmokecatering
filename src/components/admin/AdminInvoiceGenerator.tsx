@@ -711,22 +711,8 @@ Website: https://allthesmokecatering.com`;
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            {/* Option A: Zelle */}
-            <div className="p-2.5 rounded-lg bg-white border border-stone-200">
-              <p className="font-bold text-[#FF7A00]">📱 Zelle (Preferred):</p>
-              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.zelleRecipient}</p>
-              <p className="text-[10px] text-neutral-500">Recipient: Marion Bolden</p>
-            </div>
-
-            {/* Option B: Business Check / Money Order */}
-            <div className="p-2.5 rounded-lg bg-white border border-stone-200">
-              <p className="font-bold text-emerald-700">🏦 Check / Money Order:</p>
-              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.checkPayableTo}</p>
-              <p className="text-[10px] text-neutral-500">Memo: {invoice.invoiceNumber}</p>
-            </div>
-
-            {/* Option C: Stripe / Card Checkout (Forward-Compatible) */}
-            <div className="p-2.5 rounded-lg bg-white border border-stone-200">
+            {/* Option A: Credit / Debit Card (Stripe) */}
+            <div className={`p-2.5 rounded-lg bg-white border ${invoice.enableStripe ? "border-purple-300 ring-1 ring-purple-100" : "border-stone-200"}`}>
               <p className="font-bold text-purple-600 flex items-center gap-1">
                 <span>💳 Credit / Debit Card:</span>
               </p>
@@ -751,7 +737,7 @@ Website: https://allthesmokecatering.com`;
                       {generatingStripe ? "Creating Stripe Link..." : `Generate $${depositDue.toLocaleString()} Stripe Link ➔`}
                     </button>
                   )}
-                  <p className="text-[10px] text-neutral-500">Apple Pay / Visa / MC accepted</p>
+                  <p className="text-[10px] text-neutral-500">Apple Pay / Visa / MC / Bank ACH</p>
                 </div>
               ) : (
                 <div>
@@ -759,6 +745,20 @@ Website: https://allthesmokecatering.com`;
                   <p className="text-[10px] text-neutral-500">{invoice.checkPayableTo}</p>
                 </div>
               )}
+            </div>
+
+            {/* Option B: Zelle (0% Fee) */}
+            <div className="p-2.5 rounded-lg bg-white border border-stone-200">
+              <p className="font-bold text-[#FF7A00]">📱 Zelle (0% Fee):</p>
+              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.zelleRecipient}</p>
+              <p className="text-[10px] text-neutral-500">Recipient: Marion Bolden</p>
+            </div>
+
+            {/* Option C: Corporate Check */}
+            <div className="p-2.5 rounded-lg bg-white border border-stone-200">
+              <p className="font-bold text-emerald-700">🏦 Corporate Check:</p>
+              <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.checkPayableTo}</p>
+              <p className="text-[10px] text-neutral-500">Memo: {invoice.invoiceNumber}</p>
             </div>
           </div>
 
