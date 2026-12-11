@@ -747,9 +747,9 @@ Website: https://allthesmokecatering.com`;
               )}
             </div>
 
-            {/* Option B: Zelle (0% Fee) */}
+            {/* Option B: Zelle */}
             <div className="p-2.5 rounded-lg bg-white border border-stone-200">
-              <p className="font-bold text-[#FF7A00]">📱 Zelle (0% Fee):</p>
+              <p className="font-bold text-[#FF7A00]">📱 Zelle:</p>
               <p className="font-mono font-semibold text-neutral-900 mt-0.5">{invoice.zelleRecipient}</p>
               <p className="text-[10px] text-neutral-500">Recipient: Marion Bolden</p>
             </div>
