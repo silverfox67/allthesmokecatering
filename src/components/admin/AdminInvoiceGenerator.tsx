@@ -101,7 +101,7 @@ export function AdminInvoiceGenerator({
 3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
 4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
     enableStripe: false,
-    stripePaymentLink: "https://buy.stripe.com/live_example_link",
+    stripePaymentLink: "",
     zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
     checkPayableTo: "All The Smoke Catering (Marion Bolden)",
   });
@@ -128,8 +128,10 @@ export function AdminInvoiceGenerator({
       // Clean ticket number for invoice ID
       const invNum = lead.ticketId ? lead.ticketId.replace("ATS-QUOTE", "ATS-INV") : `ATS-INV-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      // Load saved Stripe link from localStorage if Marion configured it
-      const savedStripeLink = typeof window !== "undefined" ? localStorage.getItem("ats_stripe_payment_link") || "" : "";
+      // Load saved Stripe link for this lead from localStorage if Marion already generated one
+      const leadStorageKey = `ats_stripe_payment_link_${lead.id || invNum}`;
+      const rawSavedStripeLink = typeof window !== "undefined" ? localStorage.getItem(leadStorageKey) || "" : "";
+      const savedStripeLink = rawSavedStripeLink.includes("live_example_link") ? "" : rawSavedStripeLink;
       const savedStripeEnabled = typeof window !== "undefined" ? localStorage.getItem("ats_stripe_enabled") === "true" : false;
 
       setInvoice((prev) => ({
@@ -168,7 +170,7 @@ export function AdminInvoiceGenerator({
         ],
         deliveryFee: 65,
         enableStripe: savedStripeEnabled,
-        stripePaymentLink: savedStripeLink || prev.stripePaymentLink,
+        stripePaymentLink: savedStripeLink,
       }));
     }
   }, [lead]);
@@ -236,7 +238,8 @@ export function AdminInvoiceGenerator({
   const handleStripeLinkChange = (url: string) => {
     setInvoice((prev) => ({ ...prev, stripePaymentLink: url }));
     if (typeof window !== "undefined") {
-      localStorage.setItem("ats_stripe_payment_link", url);
+      const leadStorageKey = `ats_stripe_payment_link_${lead?.id || invoice.invoiceNumber}`;
+      localStorage.setItem(leadStorageKey, url);
     }
   };
 
@@ -729,14 +732,25 @@ Website: https://allthesmokecatering.com`;
               </p>
               {invoice.enableStripe ? (
                 <div>
-                  <a
-                    href={invoice.stripePaymentLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-bold text-[#FF7A00] underline block truncate mt-0.5"
-                  >
-                    Click to Pay via Stripe ➔
-                  </a>
+                  {invoice.stripePaymentLink && !invoice.stripePaymentLink.includes("live_example_link") ? (
+                    <a
+                      href={invoice.stripePaymentLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-[#FF7A00] underline block truncate mt-0.5"
+                    >
+                      Click to Pay via Stripe ➔
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleGenerateStripeDepositLink}
+                      disabled={generatingStripe}
+                      className="font-bold text-[#FF7A00] underline block text-left mt-0.5 cursor-pointer disabled:opacity-60"
+                    >
+                      {generatingStripe ? "Creating Stripe Link..." : `Generate $${depositDue.toLocaleString()} Stripe Link ➔`}
+                    </button>
+                  )}
                   <p className="text-[10px] text-neutral-500">Apple Pay / Visa / MC accepted</p>
                 </div>
               ) : (
