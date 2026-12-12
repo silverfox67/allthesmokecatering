@@ -1,10 +1,41 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { AdminTheme } from "./AdminPortal";
 import { PitmasterLead } from "./AdminLeadsPipeline";
 import { SITE_CONFIG } from "@/config/site-config";
+
+function AutoTextarea({
+  value,
+  onChange,
+  placeholder,
+  className = "",
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      className={`w-full resize-none overflow-hidden bg-transparent focus:outline-none ${className}`}
+    />
+  );
+}
 
 export interface InvoiceLineItem {
   id: string;
@@ -698,13 +729,12 @@ Website: https://allthesmokecatering.com`;
               Event Logistics & Setup:
             </h3>
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500 font-medium">Service Style:</span>
-                <input
-                  type="text"
+              <div className="flex items-start gap-2">
+                <span className="text-neutral-500 font-medium shrink-0">Service Style:</span>
+                <AutoTextarea
                   value={invoice.serviceStyle}
-                  onChange={(e) => setInvoice({ ...invoice, serviceStyle: e.target.value })}
-                  className="font-bold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] flex-1 print:border-none"
+                  onChange={(val) => setInvoice({ ...invoice, serviceStyle: val })}
+                  className="font-bold text-neutral-900 border-b border-stone-300 focus:border-[#FF7A00] flex-1 print:border-none"
                 />
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -757,18 +787,16 @@ Website: https://allthesmokecatering.com`;
               {invoice.lineItems.map((item) => (
                 <tr key={item.id} className="group">
                   <td className="py-2.5 pr-3 align-top">
-                    <input
-                      type="text"
+                    <AutoTextarea
                       value={item.description}
-                      onChange={(e) => handleUpdateItem(item.id, "description", e.target.value)}
-                      className="w-full font-semibold text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
+                      onChange={(val) => handleUpdateItem(item.id, "description", val)}
+                      className="font-semibold text-neutral-900 border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] print:border-none"
                     />
-                    <input
-                      type="text"
+                    <AutoTextarea
                       placeholder="Scope & pricing basis (optional)"
                       value={item.scope || ""}
-                      onChange={(e) => handleUpdateItem(item.id, "scope", e.target.value)}
-                      className="w-full text-[11px] text-neutral-600 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none mt-0.5 print:border-none"
+                      onChange={(val) => handleUpdateItem(item.id, "scope", val)}
+                      className="text-[11px] leading-snug text-neutral-600 border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] mt-0.5 print:border-none"
                     />
                   </td>
                   <td className="py-2.5 px-1 sm:px-2 text-center">
@@ -819,17 +847,16 @@ Website: https://allthesmokecatering.com`;
 
         {/* 4. TOTALS & 50% DEPOSIT MATH */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-neutral-900 my-6">
-          {/* Left: Smokehouse Terms & Conditions + Key Notes */}
+          {/* Left: Smokehouse Terms & Conditions + Key Notes (Auto-sized, zero scrollbars) */}
           <div className="space-y-3">
             <div className="space-y-1.5">
               <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                 Contract Terms & Food Safety Policy:
               </h4>
-              <textarea
-                rows={5}
+              <AutoTextarea
                 value={invoice.notesAndTerms}
-                onChange={(e) => setInvoice({ ...invoice, notesAndTerms: e.target.value })}
-                className="w-full text-[11px] leading-relaxed text-neutral-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:outline-none focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
+                onChange={(val) => setInvoice({ ...invoice, notesAndTerms: val })}
+                className="text-[11px] leading-relaxed text-neutral-700 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
               />
             </div>
 
@@ -837,12 +864,11 @@ Website: https://allthesmokecatering.com`;
               <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                 Key Notes & Venue Logistics (Optional):
               </h4>
-              <textarea
-                rows={4}
+              <AutoTextarea
                 placeholder="Indoor backup plan, dietary notes, items pending from client..."
                 value={invoice.keyNotes || ""}
-                onChange={(e) => setInvoice({ ...invoice, keyNotes: e.target.value })}
-                className="w-full text-[11px] leading-relaxed text-neutral-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:outline-none focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
+                onChange={(val) => setInvoice({ ...invoice, keyNotes: val })}
+                className="text-[11px] leading-relaxed text-neutral-700 bg-amber-50/50 border border-amber-200 rounded-lg p-2.5 focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
               />
             </div>
           </div>
@@ -959,34 +985,32 @@ Website: https://allthesmokecatering.com`;
                 <tbody className="divide-y divide-stone-200 bg-white">
                   {invoice.optionalAddOns.map((addon) => (
                     <tr key={addon.id}>
-                      <td className="py-2 px-3">
-                        <input
-                          type="text"
+                      <td className="py-2 px-3 align-top">
+                        <AutoTextarea
                           value={addon.name}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setInvoice((prev) => ({
                               ...prev,
                               optionalAddOns: (prev.optionalAddOns || []).map((a) =>
-                                a.id === addon.id ? { ...a, name: e.target.value } : a
+                                a.id === addon.id ? { ...a, name: val } : a
                               ),
                             }))
                           }
-                          className="w-full font-semibold text-neutral-900 bg-transparent focus:outline-none"
+                          className="font-semibold text-neutral-900"
                         />
                       </td>
-                      <td className="py-2 px-3">
-                        <input
-                          type="text"
+                      <td className="py-2 px-3 align-top">
+                        <AutoTextarea
                           value={addon.details}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setInvoice((prev) => ({
                               ...prev,
                               optionalAddOns: (prev.optionalAddOns || []).map((a) =>
-                                a.id === addon.id ? { ...a, details: e.target.value } : a
+                                a.id === addon.id ? { ...a, details: val } : a
                               ),
                             }))
                           }
-                          className="w-full text-neutral-700 bg-transparent focus:outline-none"
+                          className="text-neutral-700 leading-snug"
                         />
                       </td>
                       <td className="py-2 px-3 text-right">
