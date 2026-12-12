@@ -7,9 +7,17 @@ import { SITE_CONFIG } from "@/config/site-config";
 interface InvoiceLineItem {
   id: string;
   description: string;
+  scope?: string;
   quantity: number;
   unitPrice: number;
   total: number;
+}
+
+interface OptionalAddOnItem {
+  id: string;
+  name: string;
+  details: string;
+  rate: string;
 }
 
 interface PublicInvoiceData {
@@ -32,6 +40,8 @@ interface PublicInvoiceData {
   discount: number;
   depositPercent: number;
   notesAndTerms?: string;
+  keyNotes?: string;
+  optionalAddOns?: OptionalAddOnItem[];
   enableStripe?: boolean;
   stripePaymentLink?: string;
   zelleRecipient?: string;
@@ -299,13 +309,20 @@ export function PublicInvoiceClient() {
             <tbody className="divide-y divide-stone-200">
               {lineItems.map((item) => (
                 <tr key={item.id}>
-                  <td className="py-3 pr-3 font-medium text-neutral-900">{item.description}</td>
-                  <td className="py-3 px-2 text-center font-mono">{item.quantity}</td>
-                  <td className="py-3 px-2 text-right font-mono">
-                    ${Number(item.unitPrice || 0).toLocaleString()}
+                  <td className="py-3 pr-3 align-top">
+                    <p className="font-bold text-neutral-950">{item.description}</p>
+                    {item.scope && (
+                      <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                        {item.scope}
+                      </p>
+                    )}
                   </td>
-                  <td className="py-3 pl-2 text-right font-mono font-bold text-neutral-950">
-                    ${Number(item.total || 0).toLocaleString()}
+                  <td className="py-3 px-2 text-center font-mono align-top">{item.quantity}</td>
+                  <td className="py-3 px-2 text-right font-mono align-top">
+                    ${formatUsd(Number(item.unitPrice || 0))}
+                  </td>
+                  <td className="py-3 pl-2 text-right font-mono font-bold text-neutral-950 align-top">
+                    ${formatUsd(Number(item.total || 0))}
                   </td>
                 </tr>
               ))}
@@ -380,6 +397,49 @@ export function PublicInvoiceClient() {
             </div>
           </div>
         </div>
+
+        {/* Optional Upsells & À La Carte Add-Ons */}
+        {Array.isArray(invoice.optionalAddOns) && invoice.optionalAddOns.length > 0 && (
+          <div className="mt-6 pt-5 border-t border-stone-200">
+            <p className="text-xs font-black uppercase tracking-wider text-[#9A3412] mb-2.5">
+              Optional Upsells &amp; À La Carte Add-Ons
+            </p>
+            <div className="overflow-x-auto rounded-xl border border-stone-200">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-neutral-900 text-white text-[11px] uppercase tracking-wider">
+                    <th className="py-2.5 px-3">Optional Add-On</th>
+                    <th className="py-2.5 px-3">Details &amp; Terms</th>
+                    <th className="py-2.5 px-3 text-right">Rate</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200 bg-white">
+                  {invoice.optionalAddOns.map((addon) => (
+                    <tr key={addon.id}>
+                      <td className="py-2.5 px-3 font-bold text-neutral-900 align-top">{addon.name}</td>
+                      <td className="py-2.5 px-3 text-neutral-700 align-top">{addon.details}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold text-neutral-950 whitespace-nowrap align-top">
+                        {addon.rate}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Key Notes & Venue Logistics */}
+        {invoice.keyNotes && invoice.keyNotes.trim() && (
+          <div className="mt-6 pt-5 border-t border-stone-200">
+            <p className="text-xs font-black uppercase tracking-wider text-[#9A3412] mb-2">
+              Key Event Notes &amp; Venue Logistics
+            </p>
+            <div className="text-xs text-neutral-800 whitespace-pre-line bg-amber-50/60 border border-amber-200 rounded-xl p-4 leading-relaxed">
+              {invoice.keyNotes}
+            </div>
+          </div>
+        )}
 
         {/* Payment Instructions */}
         <div className="mt-6 p-4 rounded-xl bg-stone-50 border border-stone-200">

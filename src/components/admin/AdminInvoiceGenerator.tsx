@@ -9,9 +9,17 @@ import { SITE_CONFIG } from "@/config/site-config";
 export interface InvoiceLineItem {
   id: string;
   description: string;
+  scope?: string;
   quantity: number;
   unitPrice: number;
   total: number;
+}
+
+export interface OptionalAddOnItem {
+  id: string;
+  name: string;
+  details: string;
+  rate: string;
 }
 
 export interface InvoiceData {
@@ -34,6 +42,8 @@ export interface InvoiceData {
   discount: number;
   depositPercent: number; // e.g. 50
   notesAndTerms: string;
+  keyNotes?: string;
+  optionalAddOns?: OptionalAddOnItem[];
   // Payment methods
   enableStripe: boolean;
   stripePaymentLink: string;
@@ -118,6 +128,8 @@ export function AdminInvoiceGenerator({
 2. Remaining 50% balance due upon trailer rig arrival and meat presentation on event day.
 3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
 4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
+    keyNotes: "",
+    optionalAddOns: [],
     enableStripe: false,
     stripePaymentLink: "",
     zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
@@ -744,12 +756,19 @@ Website: https://allthesmokecatering.com`;
             <tbody className="divide-y divide-stone-200">
               {invoice.lineItems.map((item) => (
                 <tr key={item.id} className="group">
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pr-3 align-top">
                     <input
                       type="text"
                       value={item.description}
                       onChange={(e) => handleUpdateItem(item.id, "description", e.target.value)}
-                      className="w-full font-medium text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
+                      className="w-full font-semibold text-neutral-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Scope & pricing basis (optional)"
+                      value={item.scope || ""}
+                      onChange={(e) => handleUpdateItem(item.id, "scope", e.target.value)}
+                      className="w-full text-[11px] text-neutral-600 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none mt-0.5 print:border-none"
                     />
                   </td>
                   <td className="py-2.5 px-1 sm:px-2 text-center">
@@ -800,17 +819,32 @@ Website: https://allthesmokecatering.com`;
 
         {/* 4. TOTALS & 50% DEPOSIT MATH */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-neutral-900 my-6">
-          {/* Left: Smokehouse Terms & Conditions */}
-          <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-              Contract Terms & Food Safety Policy:
-            </h4>
-            <textarea
-              rows={4}
-              value={invoice.notesAndTerms}
-              onChange={(e) => setInvoice({ ...invoice, notesAndTerms: e.target.value })}
-              className="w-full text-[11px] leading-relaxed text-neutral-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:outline-none focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
-            />
+          {/* Left: Smokehouse Terms & Conditions + Key Notes */}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                Contract Terms & Food Safety Policy:
+              </h4>
+              <textarea
+                rows={5}
+                value={invoice.notesAndTerms}
+                onChange={(e) => setInvoice({ ...invoice, notesAndTerms: e.target.value })}
+                className="w-full text-[11px] leading-relaxed text-neutral-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:outline-none focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                Key Notes & Venue Logistics (Optional):
+              </h4>
+              <textarea
+                rows={4}
+                placeholder="Indoor backup plan, dietary notes, items pending from client..."
+                value={invoice.keyNotes || ""}
+                onChange={(e) => setInvoice({ ...invoice, keyNotes: e.target.value })}
+                className="w-full text-[11px] leading-relaxed text-neutral-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 focus:outline-none focus:border-[#FF7A00] print:bg-transparent print:border-none print:p-0"
+              />
+            </div>
           </div>
 
           {/* Right: Subtotal, Fees, 50% Deposit Due */}
@@ -887,6 +921,114 @@ Website: https://allthesmokecatering.com`;
               </div>
             </div>
           </div>
+        </div>
+
+        {/* 4B. OPTIONAL UPSELLS & À LA CARTE ADD-ONS */}
+        <div className="my-6 pt-4 border-t border-stone-200">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#9A3412]">
+              Optional Upsells &amp; À La Carte Add-Ons
+            </h4>
+            <button
+              type="button"
+              onClick={() =>
+                setInvoice((prev) => ({
+                  ...prev,
+                  optionalAddOns: [
+                    ...(prev.optionalAddOns || []),
+                    { id: `addon-${Date.now()}`, name: "Custom Add-On", details: "Details & serving terms", rate: "+$5.00 / pp" },
+                  ],
+                }))
+              }
+              className="text-[11px] font-bold text-[#E65100] hover:text-[#C2410C] print:hidden cursor-pointer"
+            >
+              + Add Optional Upsell
+            </button>
+          </div>
+          {invoice.optionalAddOns && invoice.optionalAddOns.length > 0 ? (
+            <div className="overflow-x-auto rounded-xl border border-stone-200">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-neutral-900 text-white text-[10px] uppercase tracking-wider">
+                    <th className="py-2 px-3">Optional Add-On</th>
+                    <th className="py-2 px-3">Details &amp; Terms</th>
+                    <th className="py-2 px-3 text-right">Rate</th>
+                    <th className="py-2 px-2 w-8 print:hidden"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200 bg-white">
+                  {invoice.optionalAddOns.map((addon) => (
+                    <tr key={addon.id}>
+                      <td className="py-2 px-3">
+                        <input
+                          type="text"
+                          value={addon.name}
+                          onChange={(e) =>
+                            setInvoice((prev) => ({
+                              ...prev,
+                              optionalAddOns: (prev.optionalAddOns || []).map((a) =>
+                                a.id === addon.id ? { ...a, name: e.target.value } : a
+                              ),
+                            }))
+                          }
+                          className="w-full font-semibold text-neutral-900 bg-transparent focus:outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="text"
+                          value={addon.details}
+                          onChange={(e) =>
+                            setInvoice((prev) => ({
+                              ...prev,
+                              optionalAddOns: (prev.optionalAddOns || []).map((a) =>
+                                a.id === addon.id ? { ...a, details: e.target.value } : a
+                              ),
+                            }))
+                          }
+                          className="w-full text-neutral-700 bg-transparent focus:outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <input
+                          type="text"
+                          value={addon.rate}
+                          onChange={(e) =>
+                            setInvoice((prev) => ({
+                              ...prev,
+                              optionalAddOns: (prev.optionalAddOns || []).map((a) =>
+                                a.id === addon.id ? { ...a, rate: e.target.value } : a
+                              ),
+                            }))
+                          }
+                          className="w-28 text-right font-mono font-bold text-neutral-900 bg-transparent focus:outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-right print:hidden">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInvoice((prev) => ({
+                              ...prev,
+                              optionalAddOns: (prev.optionalAddOns || []).filter((a) => a.id !== addon.id),
+                            }))
+                          }
+                          className="text-stone-400 hover:text-red-500 font-bold cursor-pointer"
+                          title="Remove add-on"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-[11px] text-neutral-400 italic print:hidden">
+              No optional add-ons listed (click &quot;+ Add Optional Upsell&quot; if needed).
+            </p>
+          )}
         </div>
 
         {/* 5. PAYMENT OPTIONS & STRIPE INTEGRATION */}
