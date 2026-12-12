@@ -26,6 +26,8 @@ interface PublicInvoiceData {
   servingWindow?: string;
   lineItems: InvoiceLineItem[];
   deliveryFee: number;
+  serviceFee?: number;
+  serviceFeeLabel?: string;
   taxRate: number;
   discount: number;
   depositPercent: number;
@@ -112,16 +114,26 @@ export function PublicInvoiceClient() {
     );
   }
 
+  const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+  const formatUsd = (n: number) =>
+    n.toLocaleString("en-US", {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+
   const lineItems = Array.isArray(invoice.lineItems) ? invoice.lineItems : [];
-  const subtotal = lineItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
-  const taxAmount = Math.round(subtotal * (Number(invoice.taxRate) || 0) * 100) / 100;
-  const totalAmount = Math.max(
-    0,
-    subtotal + taxAmount + (Number(invoice.deliveryFee) || 0) - (Number(invoice.discount) || 0)
+  const subtotal = round2(lineItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0));
+  const serviceFeeAmount = round2(invoice.serviceFee || 0);
+  const taxAmount = round2(subtotal * (Number(invoice.taxRate) || 0));
+  const totalAmount = round2(
+    Math.max(
+      0,
+      subtotal + serviceFeeAmount + taxAmount + (Number(invoice.deliveryFee) || 0) - (Number(invoice.discount) || 0)
+    )
   );
   const depositPercent = Number(invoice.depositPercent) || 50;
-  const depositDue = Math.round(totalAmount * (depositPercent / 100));
-  const balanceDue = totalAmount - depositDue;
+  const depositDue = round2(totalAmount * (depositPercent / 100));
+  const balanceDue = round2(totalAmount - depositDue);
 
   const hasSavedStripeLink = Boolean(
     invoice.stripePaymentLink && !invoice.stripePaymentLink.includes("live_example_link")
@@ -316,36 +328,54 @@ export function PublicInvoiceClient() {
             <div className="flex justify-between text-neutral-700">
               <span>Food &amp; Equipment Subtotal:</span>
               <span className="font-mono font-bold text-neutral-950">
-                ${subtotal.toLocaleString()}
+                ${formatUsd(subtotal)}
               </span>
             </div>
-            <div className="flex justify-between text-neutral-700">
-              <span>Heated Delivery / Smoker Rig Travel:</span>
-              <span className="font-mono font-bold text-neutral-950">
-                ${Number(invoice.deliveryFee || 0).toLocaleString()}
-              </span>
-            </div>
+            {Number(invoice.deliveryFee || 0) > 0 && (
+              <div className="flex justify-between text-neutral-700">
+                <span>Heated Delivery / Smoker Rig Travel:</span>
+                <span className="font-mono font-bold text-neutral-950">
+                  ${formatUsd(Number(invoice.deliveryFee || 0))}
+                </span>
+              </div>
+            )}
+            {serviceFeeAmount > 0 && (
+              <div className="flex justify-between text-neutral-700">
+                <span>{invoice.serviceFeeLabel || "Full-Service Production Fee"}:</span>
+                <span className="font-mono font-bold text-neutral-950">
+                  ${formatUsd(serviceFeeAmount)}
+                </span>
+              </div>
+            )}
+            {taxAmount > 0 && (
+              <div className="flex justify-between text-neutral-700">
+                <span>Estimated Sales Tax ({Math.round(Number(invoice.taxRate || 0) * 10000) / 100}%):</span>
+                <span className="font-mono font-bold text-neutral-950">
+                  ${formatUsd(taxAmount)}
+                </span>
+              </div>
+            )}
             {Number(invoice.discount) > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <span>Discount:</span>
                 <span className="font-mono font-bold">
-                  -${Number(invoice.discount).toLocaleString()}
+                  -${formatUsd(Number(invoice.discount))}
                 </span>
               </div>
             )}
             <div className="flex justify-between pt-2 border-t border-neutral-900 text-base font-black text-neutral-950">
               <span>TOTAL CONTRACT BALANCE:</span>
-              <span className="font-mono text-[#EA580C]">${totalAmount.toLocaleString()}</span>
+              <span className="font-mono text-[#EA580C]">${formatUsd(totalAmount)}</span>
             </div>
 
             <div className="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
               <div className="flex justify-between font-black text-amber-950 text-sm">
                 <span>★ {depositPercent}% LOCK-IN DEPOSIT DUE NOW:</span>
-                <span className="font-mono">${depositDue.toLocaleString()}</span>
+                <span className="font-mono">${formatUsd(depositDue)}</span>
               </div>
               <div className="flex justify-between text-xs text-amber-900">
                 <span>Remaining {100 - depositPercent}% Day-Of Balance:</span>
-                <span className="font-mono font-semibold">${balanceDue.toLocaleString()}</span>
+                <span className="font-mono font-semibold">${formatUsd(balanceDue)}</span>
               </div>
             </div>
           </div>

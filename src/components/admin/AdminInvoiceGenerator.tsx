@@ -28,7 +28,9 @@ export interface InvoiceData {
   guestCount: number;
   lineItems: InvoiceLineItem[];
   deliveryFee: number;
-  taxRate: number; // e.g. 0.0 or 0.1025
+  serviceFee: number;
+  serviceFeeLabel?: string;
+  taxRate: number; // e.g. 0.0 or 0.105
   discount: number;
   depositPercent: number; // e.g. 50
   notesAndTerms: string;
@@ -107,6 +109,8 @@ export function AdminInvoiceGenerator({
       },
     ],
     deliveryFee: 65,
+    serviceFee: 0,
+    serviceFeeLabel: "Full-Service Production Fee",
     taxRate: 0,
     discount: 0,
     depositPercent: 50,
@@ -124,78 +128,125 @@ export function AdminInvoiceGenerator({
   const [generatingStripe, setGeneratingStripe] = useState(false);
   const [preparingEmail, setPreparingEmail] = useState(false);
 
-  // Populate from lead prop whenever a lead is selected
+  // Populate from saved Supabase invoice (if any) or lead defaults whenever modal opens
   useEffect(() => {
-    if (lead) {
-      const gCount = Number(lead.guestCount) || 35;
-      const priceMatch = lead.packageName?.match(/\$(\d+(?:\.\d{1,2})?)/);
-      const parsedPkgPrice = priceMatch ? Number(priceMatch[1]) : NaN;
-      const pkgPrice =
-        Number.isFinite(parsedPkgPrice) && parsedPkgPrice > 0
-          ? parsedPkgPrice
-          : lead.packageName?.toLowerCase().includes("southside")
-          ? 29.95
-          : lead.packageName?.toLowerCase().includes("live-fire") || lead.packageName?.includes("48")
-          ? 48.95
-          : 36.95;
-      const basePkgTotal = Number((gCount * pkgPrice).toFixed(2));
+    if (!lead || !isOpen) return;
 
-      // Clean ticket number for invoice ID
-      const invNum = lead.ticketId ? lead.ticketId.replace("ATS-QUOTE", "ATS-INV") : `ATS-INV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const gCount = Number(lead.guestCount) || 35;
+    const priceMatch = lead.packageName?.match(/\$(\d+(?:\.\d{1,2})?)/);
+    const parsedPkgPrice = priceMatch ? Number(priceMatch[1]) : NaN;
+    const pkgPrice =
+      Number.isFinite(parsedPkgPrice) && parsedPkgPrice > 0
+        ? parsedPkgPrice
+        : lead.packageName?.toLowerCase().includes("southside")
+        ? 29.95
+        : lead.packageName?.toLowerCase().includes("live-fire") || lead.packageName?.includes("48")
+        ? 48.95
+        : 36.95;
+    const basePkgTotal = Math.round(gCount * pkgPrice * 100) / 100;
 
-      // Load saved Stripe link for this lead from localStorage if Marion already generated one
-      const leadStorageKey = `ats_stripe_payment_link_${lead.id || invNum}`;
-      const rawSavedStripeLink = typeof window !== "undefined" ? localStorage.getItem(leadStorageKey) || "" : "";
-      const savedStripeLink = rawSavedStripeLink.includes("live_example_link") ? "" : rawSavedStripeLink;
-      const savedStripeEnabled = typeof window !== "undefined" ? localStorage.getItem("ats_stripe_enabled") === "true" : false;
+    const invNum = lead.ticketId ? lead.ticketId.replace("ATS-QUOTE", "ATS-INV") : `ATS-INV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const leadStorageKey = `ats_stripe_payment_link_${lead.id || invNum}`;
+    const rawSavedStripeLink = typeof window !== "undefined" ? localStorage.getItem(leadStorageKey) || "" : "";
+    const savedStripeLink = rawSavedStripeLink.includes("live_example_link") ? "" : rawSavedStripeLink;
+    const savedStripeEnabled = typeof window !== "undefined" ? localStorage.getItem("ats_stripe_enabled") === "true" : false;
 
-      setInvoice((prev) => ({
-        ...prev,
-        invoiceNumber: invNum,
-        clientName: lead.name || "",
-        companyName: lead.eventType === "corporate" ? lead.name + " Event" : "",
-        clientEmail: lead.email || "",
-        clientPhone: lead.phone || "",
-        eventDate: lead.eventDate || "Date Pending",
-        eventVenue: lead.deliveryAddress || "Chicago Area",
-        serviceStyle: lead.serviceStyle || "On-Site Smoker Trailer Rig",
-        guestCount: gCount,
-        lineItems: [
-          {
-            id: "item-1",
-            description: `${lead.packageName || "The Pitmaster Feast"} (${gCount} guests)`,
-            quantity: gCount,
-            unitPrice: pkgPrice,
-            total: basePkgTotal,
-          },
-          {
-            id: "item-2",
-            description: "Scratch Sides: Southern Baked Beans, 5-Cheese Mac, Peach Cobbler & Honey Butter Cornbread",
-            quantity: 1,
-            unitPrice: 0,
-            total: 0,
-          },
-          {
-            id: "item-3",
-            description: "Full Buffet Chafer Setup (Deep Disposable Steam Pans, Sternos, Heavy Utensils)",
-            quantity: 1,
-            unitPrice: 75,
-            total: 75,
-          },
-        ],
-        deliveryFee: 65,
-        enableStripe: savedStripeEnabled,
-        stripePaymentLink: savedStripeLink,
-      }));
-    }
-  }, [lead]);
+    const defaultInvoice: InvoiceData = {
+      invoiceNumber: invNum,
+      issueDate: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      eventDate: lead.eventDate || "Date Pending",
+      servingWindow: "12:30 PM - 2:30 PM",
+      clientName: lead.name || "",
+      companyName: lead.eventType === "corporate" ? lead.name + " Event" : "",
+      clientEmail: lead.email || "",
+      clientPhone: lead.phone || "",
+      eventVenue: lead.deliveryAddress || "Chicago Area",
+      serviceStyle: lead.serviceStyle || "On-Site Smoker Trailer Rig",
+      guestCount: gCount,
+      lineItems: [
+        {
+          id: "item-1",
+          description: `${lead.packageName || "The Pitmaster Feast"} (${gCount} guests)`,
+          quantity: gCount,
+          unitPrice: pkgPrice,
+          total: basePkgTotal,
+        },
+        {
+          id: "item-2",
+          description: "Scratch Sides: Southern Baked Beans, 5-Cheese Mac, Peach Cobbler & Honey Butter Cornbread",
+          quantity: 1,
+          unitPrice: 0,
+          total: 0,
+        },
+        {
+          id: "item-3",
+          description: "Full Buffet Chafer Setup (Deep Disposable Steam Pans, Sternos, Heavy Utensils)",
+          quantity: 1,
+          unitPrice: 75,
+          total: 75,
+        },
+      ],
+      deliveryFee: 65,
+      serviceFee: 0,
+      serviceFeeLabel: "Full-Service Production Fee",
+      taxRate: 0,
+      discount: 0,
+      depositPercent: 50,
+      notesAndTerms: `1. 50% lock-in deposit required to reserve Marion's smoker trailer and calendar date.
+2. Remaining 50% balance due upon trailer rig arrival and meat presentation on event day.
+3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
+4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
+      enableStripe: savedStripeEnabled,
+      stripePaymentLink: savedStripeLink,
+      zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
+      checkPayableTo: "All The Smoke Catering (Marion Bolden)",
+    };
 
-  // Calculations
-  const subtotal = invoice.lineItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
-  const taxAmount = Math.round(subtotal * (invoice.taxRate || 0) * 100) / 100;
-  const totalAmount = Math.max(0, subtotal + taxAmount + (Number(invoice.deliveryFee) || 0) - (Number(invoice.discount) || 0));
-  const depositDue = Math.round(totalAmount * ((invoice.depositPercent || 50) / 100));
-  const balanceDue = totalAmount - depositDue;
+    setInvoice(defaultInvoice);
+
+    let cancelled = false;
+    fetch(`/api/invoice?id=${encodeURIComponent(lead.id)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.ok || !data?.invoice) return;
+        const saved = data.invoice;
+        setInvoice((prev) => ({
+          ...prev,
+          ...saved,
+          serviceFee: Number(saved.serviceFee) || 0,
+          taxRate: Number(saved.taxRate) || 0,
+          deliveryFee: Number(saved.deliveryFee) || 0,
+          discount: Number(saved.discount) || 0,
+          depositPercent: Number(saved.depositPercent) || 50,
+          stripePaymentLink:
+            saved.stripePaymentLink && !String(saved.stripePaymentLink).includes("live_example_link")
+              ? saved.stripePaymentLink
+              : prev.stripePaymentLink,
+        }));
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lead, isOpen]);
+
+  // Calculations (2-decimal cent precision)
+  const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+  const formatUsd = (n: number) =>
+    n.toLocaleString("en-US", {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+
+  const subtotal = round2(invoice.lineItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0));
+  const serviceFeeAmount = round2(invoice.serviceFee || 0);
+  const taxAmount = round2(subtotal * (Number(invoice.taxRate) || 0));
+  const totalAmount = round2(
+    Math.max(0, subtotal + serviceFeeAmount + taxAmount + (Number(invoice.deliveryFee) || 0) - (Number(invoice.discount) || 0))
+  );
+  const depositDue = round2(totalAmount * ((Number(invoice.depositPercent) || 50) / 100));
+  const balanceDue = round2(totalAmount - depositDue);
 
   const showToast = (msg: string) => {
     setCopiedToast(msg);
@@ -209,7 +260,7 @@ export function AdminInvoiceGenerator({
         if (item.id === id) {
           const updated = { ...item, [field]: value };
           if (field === "quantity" || field === "unitPrice") {
-            updated.total = Number(updated.quantity || 0) * Number(updated.unitPrice || 0);
+            updated.total = round2(Number(updated.quantity || 0) * Number(updated.unitPrice || 0));
           }
           return updated;
         }
@@ -403,11 +454,30 @@ Website: https://allthesmokecatering.com`;
     showToast("📋 Copied SMS invoice summary to clipboard!");
   };
 
-  // Save updated total back to the lead in pipeline
-  const handleSaveToLead = () => {
-    if (lead && onSaveLeadTotal) {
+  // Save full itemized invoice to Supabase & update lead estimatedTotal
+  const handleSaveToLead = async () => {
+    if (!lead) return;
+    if (onSaveLeadTotal) {
       onSaveLeadTotal(lead.id, totalAmount);
-      showToast(`✓ Updated lead balance to $${totalAmount.toLocaleString()}`);
+    }
+    try {
+      await fetch("/api/invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoiceId: lead.id,
+          leadId: lead.id,
+          invoice,
+        }),
+      });
+      await fetch("/api/admin/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: lead.id, estimatedTotal: totalAmount }),
+      });
+      showToast(`✓ Saved invoice & lead total ($${formatUsd(totalAmount)})`);
+    } catch {
+      showToast(`✓ Updated local lead total to $${formatUsd(totalAmount)}`);
     }
   };
 
@@ -448,7 +518,7 @@ Website: https://allthesmokecatering.com`;
               title="Save total back to lead in pipeline"
             >
               <span>💾</span>
-              <span className="hidden md:inline">Save Total</span>
+              <span className="hidden md:inline">Save Invoice</span>
             </button>
           )}
 
@@ -747,7 +817,7 @@ Website: https://allthesmokecatering.com`;
           <div className="space-y-2 text-xs">
             <div className="flex justify-between py-1 text-neutral-600">
               <span>Food & Equipment Subtotal:</span>
-              <span className="font-mono font-bold text-neutral-900">${subtotal.toLocaleString()}</span>
+              <span className="font-mono font-bold text-neutral-900">${formatUsd(subtotal)}</span>
             </div>
 
             <div className="flex items-center justify-between py-1 text-neutral-600">
@@ -756,24 +826,49 @@ Website: https://allthesmokecatering.com`;
                 <span>$</span>
                 <input
                   type="number"
+                  step="0.01"
                   value={invoice.deliveryFee}
                   onChange={(e) => setInvoice({ ...invoice, deliveryFee: Number(e.target.value) })}
-                  className="w-16 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
+                  className="w-20 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
                 />
               </div>
             </div>
 
-            {taxAmount > 0 && (
-              <div className="flex justify-between py-1 text-neutral-600">
-                <span>Estimated Sales Tax ({(invoice.taxRate * 100).toFixed(2)}%):</span>
-                <span className="font-mono">${taxAmount.toFixed(2)}</span>
+            <div className="flex items-center justify-between py-1 text-neutral-600">
+              <span>{invoice.serviceFeeLabel || "Service / Production Fee"}:</span>
+              <div className="flex items-center gap-1">
+                <span>$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={invoice.serviceFee}
+                  onChange={(e) => setInvoice({ ...invoice, serviceFee: Number(e.target.value) })}
+                  className="w-20 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
+                />
               </div>
-            )}
+            </div>
+
+            <div className="flex items-center justify-between py-1 text-neutral-600">
+              <span>Estimated Sales Tax (%):</span>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-0.5 print:hidden">
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={Math.round((invoice.taxRate || 0) * 10000) / 100}
+                    onChange={(e) => setInvoice({ ...invoice, taxRate: (Number(e.target.value) || 0) / 100 })}
+                    className="w-14 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00]"
+                  />
+                  <span>%</span>
+                </div>
+                <span className="font-mono font-semibold text-neutral-900">${formatUsd(taxAmount)}</span>
+              </div>
+            </div>
 
             {/* Total Balance */}
             <div className="flex justify-between py-2 border-t border-b border-neutral-900 text-sm font-black text-neutral-900">
               <span>TOTAL CONTRACT BALANCE:</span>
-              <span className="font-mono text-base text-[#FF7A00]">${totalAmount.toLocaleString()}</span>
+              <span className="font-mono text-base text-[#FF7A00]">${formatUsd(totalAmount)}</span>
             </div>
 
             {/* 50% Lock-In Deposit Section (Highlighted) */}
@@ -783,12 +878,12 @@ Website: https://allthesmokecatering.com`;
                   ⭐ 50% Lock-In Deposit Due Now:
                 </span>
                 <span className="font-mono font-black text-base text-[#9A3412]">
-                  ${depositDue.toLocaleString()}
+                  ${formatUsd(depositDue)}
                 </span>
               </div>
               <div className="flex justify-between text-[11px] text-neutral-600 pt-1 border-t border-amber-200">
                 <span>Remaining 50% Day-Of Balance:</span>
-                <span className="font-mono font-bold text-neutral-800">${balanceDue.toLocaleString()}</span>
+                <span className="font-mono font-bold text-neutral-800">${formatUsd(balanceDue)}</span>
               </div>
             </div>
           </div>

@@ -88,7 +88,7 @@ export async function onRequestPatch(context) {
   try {
     const env = context.env || {};
     const body = await context.request.json();
-    const { id, status, notes } = body || {};
+    const { id, status, notes, estimatedTotal, packageName } = body || {};
     if (!id) {
       return new Response(JSON.stringify({ ok: false, error: 'id required' }), {
         status: 400,
@@ -99,6 +99,12 @@ export async function onRequestPatch(context) {
     const patch = {};
     if (status) patch.status = status;
     if (typeof notes === 'string') patch.notes = notes;
+    if (estimatedTotal !== undefined && Number.isFinite(Number(estimatedTotal))) {
+      patch.estimated_total = Math.round(Number(estimatedTotal) * 100) / 100;
+    }
+    if (typeof packageName === 'string' && packageName.trim()) {
+      patch.package_interest = packageName.trim();
+    }
 
     const res = await supabaseRequest(env, 'leads', {
       method: 'PATCH',
