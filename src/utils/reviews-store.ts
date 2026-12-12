@@ -9,6 +9,22 @@ export const GOOGLE_REVIEW_URL = "https://g.page/r/CfFd-sBgX_THECE/review";
 
 export const SEED_REVIEWS: CustomerReview[] = [
   {
+    id: "gbp-ciera-holdbrook-2026-12-07",
+    clientName: "Ciera Holdbrook",
+    eventType: "Google Review",
+    displayDate: "Dec 7, 2026",
+    rating: 5,
+    reviewText: "Love everything he makes 10/10 highly recommended",
+    favoriteHighlights: ["🔥 10/10 Smokehouse", "⭐ Highly Recommended"],
+    permissionToFeature: true,
+    isFeatured: true,
+    submittedAt: "2026-12-07T18:00:00.000Z",
+    source: "google",
+    status: "published",
+    adminResponse:
+      "Thank you so much for the 10/10 review, Ciera! We appreciate you supporting All The Smoke BBQ & Catering—glad you're loving everything coming off the smoker. Reach out anytime you need BBQ catering or fresh smoke in the Chicago area!",
+  },
+  {
     id: "gbp-pashian-hobson-2026-11-17",
     clientName: "Pashian Hobson",
     eventType: "Graduation Party Catering",
