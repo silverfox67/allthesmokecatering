@@ -371,6 +371,18 @@ export const PITMASTER_MENU_ITEMS: MenuItem[] = [
 
   // 4. PITMASTER SPECIALTIES (Marion's specific requests)
   {
+    id: 'chicago-smoked-twinkie',
+    name: 'Chicago Smoked Twinkie',
+    price: '$3.50 / pc • Half (20) $70 • Full (40) $140',
+    portion: '20 pcs (Half Pan) • 40 pcs (Full Pan)',
+    description: 'Whole jalapeños stuffed with 14-hour smoked brisket and rich cream cheese, wrapped in thick-cut bacon and pit-smoked 1½ hours until mahogany crisp.',
+    image: '/images/menu/chicago-smoked-twinkie.webp',
+    category: 'specialties',
+    popular: true,
+    spicy: true,
+    badge: 'New Appetizer',
+  },
+  {
     id: 'burnt-ends-specialty',
     name: 'Double-Smoked Brisket Burnt Ends',
     price: '$32 / lb • Half Pan $110',
