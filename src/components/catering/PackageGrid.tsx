@@ -204,11 +204,6 @@ export function PackageGrid() {
                 <span className="text-[11px] bg-zinc-900 border border-zinc-700/80 px-2.5 py-1 rounded text-zinc-200 font-semibold inline-flex items-center gap-1">
                   <span className="text-amber-400">✓</span> Buns &amp; Sauces
                 </span>
-                {pkg.id === "live-fire-prime" && (
-                  <span className="text-[11px] bg-[#EA580C]/15 border border-[#FF7A00]/50 px-2.5 py-1 rounded text-amber-200 font-semibold inline-flex items-center gap-1">
-                    <span>🔥</span> Full-Service Event Option (3-Hr Buffet / 4-Hr Rig)
-                  </span>
-                )}
               </div>
             </div>
 
@@ -558,6 +553,36 @@ export function PackageGrid() {
                 </div>
               </Link>
             ))}
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* 3B. FULL-SERVICE LIVE-FIRE EVENT UPGRADE CALLOUT         */}
+        {/* ======================================================== */}
+        <div className="mt-8 p-5 sm:p-6 rounded-2xl bg-[#161619] border border-[#FF7A00]/40 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest bg-[#EA580C]/20 text-[#FF8C38] border border-[#EA580C]/40 px-2.5 py-0.5 rounded-full">
+                ★ FULL-SERVICE LIVE-FIRE EVENTS ★
+              </span>
+              <span className="text-xs font-bold text-[#C8A97E]">
+                Standard 3-Hr Buffet / 4-Hr Pit Rig
+              </span>
+            </div>
+            <h4 className="font-display text-lg sm:text-xl font-bold text-white tracking-wide">
+              Need On-Site Live-Fire Pitmaster Service, Staff &amp; Rentals?
+            </h4>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-3xl">
+              Upgrade any package into a turnkey full-service event featuring our <strong className="text-zinc-200">250-Gal Mobile Offset Smoker</strong> (4-hour live-fire experience &amp; 3-hour active buffet window), uniformed buffet attendants, table/chair/linen coordination, and optional bar or 3rd-meat add-ons — quoted custom for your venue.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0 w-full lg:w-auto">
+            <a
+              href="#contact"
+              className="w-full sm:w-auto inline-flex min-h-[48px] px-5 items-center justify-center rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] hover:from-[#FF7A00] hover:to-[#EA580C] text-white font-display text-xs sm:text-sm font-bold tracking-wider uppercase shadow-md transition-all"
+            >
+              Request Full-Service Quote &rarr;
+            </a>
           </div>
         </div>
 
