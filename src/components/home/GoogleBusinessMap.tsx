@@ -72,7 +72,7 @@ export function GoogleBusinessMap() {
               Operating Hours
             </span>
             <p className="text-base font-bold text-[#1C1917]">
-              Tue – Sun: 8:00 AM – 8:00 PM
+              Tue – Sun: 9:00 AM – 5:00 PM
             </p>
             <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
               Monday: Closed • Est. March 2024

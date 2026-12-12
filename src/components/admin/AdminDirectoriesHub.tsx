@@ -54,7 +54,7 @@ const DEFAULT_DIRECTORIES: DirectoryEntry[] = [
   {
     id: "facebook-business",
     name: "Facebook Business Page",
-    requiredProof: "Matching NAP, Hours (Tue–Sun 8AM–8PM), and Website",
+    requiredProof: "Matching NAP, Hours (Tue–Sun 9AM–5PM, Closed Mon), and Website",
     claimUrl: "https://business.facebook.com/",
     status: "Not Started",
     liveUrl: "",

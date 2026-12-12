@@ -507,7 +507,7 @@ export function ContactSection() {
                     >
                       {SITE_CONFIG.phone}
                     </a>
-                    <p className="text-[11px] text-stone-400">Pitmaster Marion Bolden • Mon–Sun 8:00 AM – 8:00 PM</p>
+                    <p className="text-[11px] text-stone-400">Pitmaster Marion Bolden • Tue–Sun 9:00 AM – 5:00 PM (Closed Mon)</p>
                   </div>
                 </div>
 

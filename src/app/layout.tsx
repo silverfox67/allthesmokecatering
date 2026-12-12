@@ -127,8 +127,8 @@ const localBusinessSchema = {
         "Saturday",
         "Sunday",
       ],
-      opens: "08:00",
-      closes: "20:00",
+      opens: "09:00",
+      closes: "17:00",
     },
     {
       "@type": "OpeningHoursSpecification",
