@@ -122,7 +122,8 @@ export const PER_PERSON_PACKAGES: PerPersonPackage[] = [
       'Warm Brioche Dinner Rolls',
       'Signature Bourbon Brown Sugar Glaze',
       'House Sweet & Spicy Pickles',
-      'Full Chafer Buffet Setup with Sternos & Serving Spoons'
+      'Full Chafer Buffet Setup with Sternos & Serving Spoons',
+      'Optional Full-Service Event Upgrade: 4-Hr 250-Gal Mobile Smoker Rig, 3-Hr Staffed Buffet & Table/Chair Rentals (Quoted Custom)'
     ]
   }
 ];

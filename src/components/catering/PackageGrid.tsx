@@ -204,6 +204,11 @@ export function PackageGrid() {
                 <span className="text-[11px] bg-zinc-900 border border-zinc-700/80 px-2.5 py-1 rounded text-zinc-200 font-semibold inline-flex items-center gap-1">
                   <span className="text-amber-400">✓</span> Buns &amp; Sauces
                 </span>
+                {pkg.id === "live-fire-prime" && (
+                  <span className="text-[11px] bg-[#EA580C]/15 border border-[#FF7A00]/50 px-2.5 py-1 rounded text-amber-200 font-semibold inline-flex items-center gap-1">
+                    <span>🔥</span> Full-Service Event Option (3-Hr Buffet / 4-Hr Rig)
+                  </span>
+                )}
               </div>
             </div>
 
