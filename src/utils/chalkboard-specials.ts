@@ -85,19 +85,49 @@ export function useWeeklyChalkboard(): {
     setChalkboard(getStoredWeeklyChalkboard());
 
     let cancelled = false;
-    fetch("/api/menu-config")
+    fetch(`/api/menu-config?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (
-          !cancelled &&
-          data?.success &&
-          data?.chalkboard &&
+      .then((data: {
+        success?: boolean;
+        chalkboard?: WeeklyChalkboard | null;
+        liveOverrides?: Record<string, { priceOverride?: string }>;
+      } | null) => {
+        if (cancelled || !data?.success) return;
+
+        const hasSavedChalkboard = Boolean(
+          data.chalkboard &&
           Array.isArray(data.chalkboard.items) &&
           data.chalkboard.items.length > 0
-        ) {
-          setChalkboard(data.chalkboard);
+        );
+
+        const base: WeeklyChalkboard = hasSavedChalkboard && data.chalkboard
+          ? data.chalkboard
+          : getStoredWeeklyChalkboard();
+
+        const overrides = data.liveOverrides;
+        const synced: WeeklyChalkboard =
+          !hasSavedChalkboard && overrides && typeof overrides === "object"
+            ? {
+                ...base,
+                items: base.items.map((item) => {
+                  const ov = overrides[item.menuTargetId];
+                  const priceOverride = ov?.priceOverride?.trim();
+                  if (!priceOverride) return item;
+                  const match = priceOverride.match(/\$?(\d+(?:\.\d{1,2})?)/);
+                  const parsedPrice = match ? Number(match[1]) : item.parsedPrice;
+                  return {
+                    ...item,
+                    price: priceOverride,
+                    parsedPrice: Number.isFinite(parsedPrice) ? parsedPrice : item.parsedPrice,
+                  };
+                }),
+              }
+            : base;
+
+        if (hasSavedChalkboard || (overrides && Object.keys(overrides).length > 0)) {
+          setChalkboard(synced);
           try {
-            localStorage.setItem(STORAGE_KEY_CHALKBOARD, JSON.stringify(data.chalkboard));
+            localStorage.setItem(STORAGE_KEY_CHALKBOARD, JSON.stringify(synced));
           } catch {}
         }
       })
