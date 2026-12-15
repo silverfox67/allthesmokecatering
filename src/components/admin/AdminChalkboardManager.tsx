@@ -57,8 +57,8 @@ export const SIGNATURE_PRESET_SPECIALS = [
   },
   {
     name: "Whole Fruitwood Smoked Duck",
-    price: "$95 Flat (Feeds 4–6)",
-    parsedPrice: 95,
+    price: "$65 Flat (Feeds 4–6)",
+    parsedPrice: 65,
     tagline: "Crisp skin duck slow-rendered over cherry and apple wood with pomegranate glaze",
     badge: "Artisan Smoke",
     categoryTab: "specialties" as const,
