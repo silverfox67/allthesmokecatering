@@ -698,9 +698,17 @@ export function ButcherBlockMenu() {
                       )}
                     </span>
 
-                    {/* Action Buttons: Dual Half/Full Pan Buttons or Single Item Button */}
+                    {/* Action Buttons: Market Quote, Dual Half/Full Pan Buttons, or Single Item Button */}
                     <div className="flex items-center gap-2">
-                      {priceInfo.half && priceInfo.full ? (
+                      {item.price.toLowerCase().includes("market") ? (
+                        <a
+                          href="#contact"
+                          className="inline-flex min-h-[48px] items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition shadow-sm"
+                        >
+                          <span>Request Market Quote</span>
+                          <span>&rarr;</span>
+                        </a>
+                      ) : priceInfo.half && priceInfo.full ? (
                         <>
                           <button
                             type="button"
