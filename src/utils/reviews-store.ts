@@ -9,6 +9,40 @@ export const GOOGLE_REVIEW_URL = "https://g.page/r/CfFd-sBgX_THECE/review";
 
 export const SEED_REVIEWS: CustomerReview[] = [
   {
+    id: "gbp-khairee-williams-2026-12-13",
+    clientName: "Khairee Williams",
+    eventType: "Google Review",
+    displayDate: "Dec 13, 2026",
+    rating: 5,
+    reviewText:
+      "This is the best food I've had in Chicago, some people think it's the fast food chains but it's really the people selling food and cooking it themselves ! This was the best brisket/ grilled chicken I've ever had ! Can't wait to come back!!",
+    favoriteHighlights: ["🥩 Best Brisket", "🍗 Grilled Chicken"],
+    permissionToFeature: true,
+    isFeatured: true,
+    submittedAt: "2026-12-13T18:00:00.000Z",
+    source: "google",
+    status: "published",
+    adminResponse:
+      "That right there made my day, Khairee — thank you! Supporting real folks out here tending the smoker and cooking from scratch over big chains means everything to a small Chicago kitchen. Glad that brisket and chicken hit the spot, and we'll be ready whenever you're craving round two! – Marion, All The Smoke",
+  },
+  {
+    id: "gbp-carmelita-cole-2026-12-12",
+    clientName: "Carmelita Cole",
+    eventType: "Event & Party Catering",
+    displayDate: "Dec 12, 2026",
+    rating: 5,
+    reviewText:
+      "I would definitely recommend Chef Catering King Marion. Book your next event whether its a Party, Wedding Reception, or Baby Shower he offer generous portions reasonable pricing and a variety of selections. The food will melt in your mouth the Lemon garlic chicken was tender and juicy. The salmon was cooked to perfection. The broccoli casserole was delicious. I also tried the 15 bean soup and smoked turkey very flavorful. So good make you want to slap your momma. The Pictures on the website tell the story you get exactly what you see. 👍",
+    favoriteHighlights: ["🎉 Event Catering", "🐟 Salmon & Chicken"],
+    permissionToFeature: true,
+    isFeatured: true,
+    submittedAt: "2026-12-12T18:00:00.000Z",
+    source: "google",
+    status: "published",
+    adminResponse:
+      "Carmelita, thank you so much! Hearing that the lemon garlic chicken, salmon, broccoli casserole, 15 bean soup, and smoked turkey all hit like that truly means a lot. We cook everything fresh and stand behind every plate, so I'm really glad what you saw on the website matched what showed up at your table. Whenever you've got a party, shower, or family gathering coming up, you know where to find us! – Chef Marion",
+  },
+  {
     id: "gbp-ciera-holdbrook-2026-12-07",
     clientName: "Ciera Holdbrook",
     eventType: "Google Review",
