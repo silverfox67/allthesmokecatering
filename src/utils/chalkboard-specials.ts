@@ -106,7 +106,7 @@ export function useWeeklyChalkboard(): {
 
         const overrides = data.liveOverrides;
         const synced: WeeklyChalkboard =
-          !hasSavedChalkboard && overrides && typeof overrides === "object"
+          overrides && typeof overrides === "object"
             ? {
                 ...base,
                 items: base.items.map((item) => {
