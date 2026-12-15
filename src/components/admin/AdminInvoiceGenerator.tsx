@@ -44,6 +44,8 @@ export interface InvoiceLineItem {
   quantity: number;
   unitPrice: number;
   total: number;
+  isPerPerson?: boolean;
+  feeEligible?: boolean;
 }
 
 export interface OptionalAddOnItem {
@@ -68,6 +70,7 @@ export interface InvoiceData {
   lineItems: InvoiceLineItem[];
   deliveryFee: number;
   serviceFee: number;
+  serviceFeePercent?: number;
   serviceFeeLabel?: string;
   taxRate: number; // e.g. 0.0 or 0.105
   discount: number;
@@ -75,9 +78,11 @@ export interface InvoiceData {
   notesAndTerms: string;
   keyNotes?: string;
   optionalAddOns?: OptionalAddOnItem[];
-  // Payment methods
+  // 2-Stage Workflow & Payment methods
+  invoiceStage?: "quote" | "finalized";
   enableStripe: boolean;
   stripePaymentLink: string;
+  lastStripeDeposit?: number;
   zelleRecipient: string;
   checkPayableTo: string;
 }
@@ -151,6 +156,7 @@ export function AdminInvoiceGenerator({
     ],
     deliveryFee: 65,
     serviceFee: 0,
+    serviceFeePercent: 0,
     serviceFeeLabel: "Full-Service Production Fee",
     taxRate: 0,
     discount: 0,
@@ -161,6 +167,7 @@ export function AdminInvoiceGenerator({
 4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
     keyNotes: "",
     optionalAddOns: [],
+    invoiceStage: "quote",
     enableStripe: false,
     stripePaymentLink: "",
     zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
@@ -239,8 +246,9 @@ export function AdminInvoiceGenerator({
 2. Remaining 50% balance due upon trailer rig arrival and meat presentation on event day.
 3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
 4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
-      enableStripe: savedStripeEnabled,
+      enableStripe: false,
       stripePaymentLink: savedStripeLink,
+      invoiceStage: "quote",
       zelleRecipient: `${SITE_CONFIG.primaryAdminEmail} or ${SITE_CONFIG.phoneFormatted}`,
       checkPayableTo: "All The Smoke Catering (Marion Bolden)",
     };
@@ -253,18 +261,26 @@ export function AdminInvoiceGenerator({
       .then((data) => {
         if (cancelled || !data?.ok || !data?.invoice) return;
         const saved = data.invoice;
+        const cleanSavedStripe =
+          saved.stripePaymentLink && !String(saved.stripePaymentLink).includes("live_example_link")
+            ? saved.stripePaymentLink
+            : "";
+        const inferredStage: "quote" | "finalized" =
+          saved.invoiceStage === "finalized" || (saved.enableStripe && cleanSavedStripe)
+            ? "finalized"
+            : "quote";
         setInvoice((prev) => ({
           ...prev,
           ...saved,
+          invoiceStage: inferredStage,
           serviceFee: Number(saved.serviceFee) || 0,
+          serviceFeePercent: saved.serviceFeePercent !== undefined ? Number(saved.serviceFeePercent) : undefined,
           taxRate: Number(saved.taxRate) || 0,
           deliveryFee: Number(saved.deliveryFee) || 0,
           discount: Number(saved.discount) || 0,
           depositPercent: Number(saved.depositPercent) || 50,
-          stripePaymentLink:
-            saved.stripePaymentLink && !String(saved.stripePaymentLink).includes("live_example_link")
-              ? saved.stripePaymentLink
-              : prev.stripePaymentLink,
+          enableStripe: Boolean(saved.enableStripe),
+          stripePaymentLink: cleanSavedStripe || prev.stripePaymentLink,
         }));
       })
       .catch(() => {});
@@ -283,17 +299,184 @@ export function AdminInvoiceGenerator({
     });
 
   const subtotal = round2(invoice.lineItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0));
-  const serviceFeeAmount = round2(invoice.serviceFee || 0);
+  const feeEligibleSubtotal = round2(
+    invoice.lineItems
+      .filter((item) => item.feeEligible !== false && !/smoker|rig|table|chair|linen|rental/i.test(item.description))
+      .reduce((sum, item) => sum + (Number(item.total) || 0), 0)
+  );
+  const serviceFeeAmount =
+    typeof invoice.serviceFeePercent === "number" && invoice.serviceFeePercent > 0
+      ? round2(feeEligibleSubtotal * (invoice.serviceFeePercent / 100))
+      : round2(invoice.serviceFee || 0);
   const taxAmount = round2(subtotal * (Number(invoice.taxRate) || 0));
   const totalAmount = round2(
     Math.max(0, subtotal + serviceFeeAmount + taxAmount + (Number(invoice.deliveryFee) || 0) - (Number(invoice.discount) || 0))
   );
   const depositDue = round2(totalAmount * ((Number(invoice.depositPercent) || 50) / 100));
   const balanceDue = round2(totalAmount - depositDue);
+  const isStripeStale = Boolean(
+    invoice.enableStripe &&
+      invoice.stripePaymentLink &&
+      typeof invoice.lastStripeDeposit === "number" &&
+      Math.abs(invoice.lastStripeDeposit - depositDue) > 0.01
+  );
 
   const showToast = (msg: string) => {
     setCopiedToast(msg);
     setTimeout(() => setCopiedToast(null), 3000);
+  };
+
+  const handleGuestCountChange = (nextGuestsRaw: number) => {
+    const nextGuests = Math.max(1, Number(nextGuestsRaw) || 1);
+    setInvoice((prev) => {
+      const prevGuests = Number(prev.guestCount) || 0;
+      const updatedItems = prev.lineItems.map((item) => {
+        const looksPerPerson =
+          item.isPerPerson === true ||
+          (prevGuests > 0 && item.quantity === prevGuests && item.unitPrice > 0) ||
+          /guests|\/pp/i.test(item.description);
+        if (!looksPerPerson) return item;
+        return {
+          ...item,
+          quantity: nextGuests,
+          total: round2(nextGuests * Number(item.unitPrice || 0)),
+        };
+      });
+      return { ...prev, guestCount: nextGuests, lineItems: updatedItems };
+    });
+  };
+
+  const handleLoadPreset = (preset: "corporate" | "dropoff") => {
+    const gCount = Math.max(1, Number(invoice.guestCount) || Number(lead?.guestCount) || 35);
+    const priceMatch = lead?.packageName?.match(/\$(\d+(?:\.\d{1,2})?)/);
+    const parsedPkgPrice = priceMatch ? Number(priceMatch[1]) : NaN;
+    const pkgPrice =
+      Number.isFinite(parsedPkgPrice) && parsedPkgPrice > 0
+        ? parsedPkgPrice
+        : lead?.packageName?.toLowerCase().includes("southside")
+        ? 29.95
+        : lead?.packageName?.toLowerCase().includes("live-fire") || lead?.packageName?.includes("48")
+        ? 48.95
+        : 36.95;
+
+    if (preset === "corporate") {
+      setInvoice((prev) => ({
+        ...prev,
+        serviceStyle: "On-Site 250-Gal Mobile Offset Smoker + Buffet Service",
+        servingWindow: prev.servingWindow === "12:30 PM - 2:30 PM" ? "TBD (3-Hour Service Window)" : prev.servingWindow,
+        deliveryFee: 0,
+        serviceFeePercent: 20,
+        serviceFee: 0,
+        serviceFeeLabel: "Full-Service Production Fee (20% on Food & Staffing)",
+        taxRate: 0.105,
+        lineItems: [
+          {
+            id: "item-1",
+            description: `${lead?.packageName || "The Live-Fire Prime Package"} (${gCount} Guests @ $${pkgPrice}/pp)`,
+            scope: "Includes 2 prime smoked meats, 4 scratch sides, warm brioche rolls, signature bourbon glaze, house pickles & full chafer/Sterno buffet setup.",
+            quantity: gCount,
+            unitPrice: pkgPrice,
+            total: round2(gCount * pkgPrice),
+            isPerPerson: true,
+            feeEligible: true,
+          },
+          {
+            id: "item-2",
+            description: "250-Gal Mobile Offset Smoker (4-Hour Live-Fire Experience)",
+            scope: "Mobile pit rig, hardwood fuel/fire supplies, transport, setup/breakdown & pitmaster live-fire service ($225/hr each additional hour).",
+            quantity: 1,
+            unitPrice: 1250,
+            total: 1250,
+            feeEligible: false,
+          },
+          {
+            id: "item-3",
+            description: "Buffet & Service Attendants (2 Staff x 5 Hours @ $37.50/hr)",
+            scope: "1 hr setup, 3 hrs buffet/bussing service, 1 hr breakdown while pitmaster runs live-fire carving.",
+            quantity: 10,
+            unitPrice: 37.5,
+            total: 375,
+            feeEligible: true,
+          },
+          {
+            id: "item-4",
+            description: "Tables, Chairs & Linens (Coordinated Rental Estimate)",
+            scope: "Est. ~5-8 tables, 60 chairs, linens, vendor delivery/pickup & coordination (finalized upon venue confirmation).",
+            quantity: 1,
+            unitPrice: 625,
+            total: 625,
+            feeEligible: false,
+          },
+          {
+            id: "item-5",
+            description: `Guest Disposables (${gCount} Guests - Heavy-Duty Set)`,
+            scope: "Heavy-duty plates, cutlery kits, wet naps & napkins included.",
+            quantity: gCount,
+            unitPrice: 0,
+            total: 0,
+            isPerPerson: true,
+            feeEligible: false,
+          },
+        ],
+        keyNotes:
+          prev.keyNotes ||
+          "- Indoor Venue Backup Plan: 250-gal trailer requires ~25-30 ft outdoor clearance. If venue has no trailer access, the $1,250 rig fee is waived and a $100 Chicagoland hot-box delivery fee applies instead.\n- Vegetarian / Vegan Guests: Included at no extra charge within guest count - confirm dietary counts 7 days prior.",
+      }));
+      showToast("📋 Loaded Full-Service Corporate Template!");
+    } else {
+      setInvoice((prev) => ({
+        ...prev,
+        serviceStyle: "Heated Drop-Off Catering Delivery",
+        deliveryFee: 65,
+        serviceFeePercent: 0,
+        serviceFee: 0,
+        taxRate: 0,
+        lineItems: [
+          {
+            id: "item-1",
+            description: `${lead?.packageName || "The Pitmaster Feast"} (${gCount} Guests @ $${pkgPrice}/pp)`,
+            scope: "Hot smoked meats, scratch sides, warm rolls, signature sauces & pickles.",
+            quantity: gCount,
+            unitPrice: pkgPrice,
+            total: round2(gCount * pkgPrice),
+            isPerPerson: true,
+            feeEligible: true,
+          },
+          {
+            id: "item-2",
+            description: "Full Buffet Chafer Setup (Deep Disposable Steam Pans, Sternos, Heavy Utensils)",
+            scope: "Ready-to-serve hot buffet setup.",
+            quantity: 1,
+            unitPrice: 75,
+            total: 75,
+            feeEligible: true,
+          },
+        ],
+      }));
+      showToast("🚚 Loaded Standard Drop-Off Template!");
+    }
+  };
+
+  const handleQuickAddPreset = (preset: {
+    description: string;
+    scope: string;
+    quantity: number;
+    unitPrice: number;
+    isPerPerson?: boolean;
+    feeEligible?: boolean;
+  }) => {
+    const newItem: InvoiceLineItem = {
+      id: `item-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+      description: preset.description,
+      scope: preset.scope,
+      quantity: preset.quantity,
+      unitPrice: preset.unitPrice,
+      total: round2(preset.quantity * preset.unitPrice),
+      isPerPerson: preset.isPerPerson,
+      feeEligible: preset.feeEligible,
+    };
+    setInvoice((prev) => ({ ...prev, lineItems: [...prev.lineItems, newItem] }));
+    showToast(`+ Added ${preset.description.split("(")[0].trim()}`);
   };
 
   // Line Item Handlers
@@ -391,17 +574,22 @@ export function AdminInvoiceGenerator({
     window.print();
   };
 
-  // Save Live Invoice + Generate Stripe Deposit Link (if needed) & Open Email Composer
-  const handleEmailInvoice = async () => {
+  // Save Live Invoice (Draft Quote OR Finalized w/ Fresh Stripe Deposit Link) & Open Email Composer
+  const handleEmailInvoice = async (finalize = false) => {
     if (!lead || !onEmailInvoice) return;
     setPreparingEmail(true);
     try {
       let liveStripeUrl =
-        invoice.stripePaymentLink && !invoice.stripePaymentLink.includes("live_example_link")
+        finalize && invoice.stripePaymentLink && !invoice.stripePaymentLink.includes("live_example_link")
           ? invoice.stripePaymentLink
           : "";
 
-      if (!liveStripeUrl && depositDue >= 1) {
+      const needsFreshStripe =
+        finalize &&
+        depositDue >= 1 &&
+        (!liveStripeUrl || isStripeStale);
+
+      if (needsFreshStripe) {
         try {
           const checkoutRes = await fetch("/api/checkout", {
             method: "POST",
@@ -427,12 +615,15 @@ export function AdminInvoiceGenerator({
 
       const invoicePayload: InvoiceData = {
         ...invoice,
-        enableStripe: true,
-        stripePaymentLink: liveStripeUrl,
+        serviceFee: serviceFeeAmount,
+        invoiceStage: finalize ? "finalized" : "quote",
+        enableStripe: finalize,
+        stripePaymentLink: finalize ? liveStripeUrl : "",
+        lastStripeDeposit: finalize && liveStripeUrl ? depositDue : invoice.lastStripeDeposit,
       };
       setInvoice(invoicePayload);
       if (typeof window !== "undefined") {
-        localStorage.setItem("ats_stripe_enabled", "true");
+        localStorage.setItem("ats_stripe_enabled", String(finalize));
       }
 
       const invoiceId = lead.id || invoice.invoiceNumber;
@@ -459,7 +650,7 @@ export function AdminInvoiceGenerator({
         leadId: lead.id,
         invoiceNumber: invoice.invoiceNumber,
         invoiceUrl: saveData.url,
-        stripeUrl: liveStripeUrl || undefined,
+        stripeUrl: finalize ? liveStripeUrl || undefined : undefined,
         eventDate: invoice.eventDate,
         guestCount: invoice.guestCount,
         packageName: invoice.lineItems[0]?.description || lead.packageName || "Catering Package",
@@ -586,16 +777,28 @@ Website: https://allthesmokecatering.com`;
           </button>
 
           {lead && onEmailInvoice && (
-            <button
-              type="button"
-              onClick={handleEmailInvoice}
-              disabled={preparingEmail}
-              className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
-              title="Save live invoice link & attach to email reply"
-            >
-              <span>✉️</span>
-              <span>{preparingEmail ? "Preparing..." : "Email Invoice"}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => handleEmailInvoice(false)}
+                disabled={preparingEmail}
+                className="px-3 py-1.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 disabled:opacity-60 text-white text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
+                title="Send as Initial Quote / Estimate (no Stripe link yet)"
+              >
+                <span>✉️</span>
+                <span>{preparingEmail ? "Preparing..." : "Email Quote"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleEmailInvoice(true)}
+                disabled={preparingEmail}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
+                title="Finalize invoice, generate live Stripe 50% deposit link & email client"
+              >
+                <span>✅</span>
+                <span>{preparingEmail ? "Finalizing..." : "Finalize & Email"}</span>
+              </button>
+            </>
           )}
 
           <button
@@ -649,8 +852,16 @@ Website: https://allthesmokecatering.com`;
 
           {/* Invoice # & Dates */}
           <div className="text-left sm:text-right w-full sm:w-auto">
-            <span className="inline-block px-2.5 py-1 rounded bg-[#FF7A00]/15 text-[#E65100] font-black text-xs uppercase tracking-wider mb-1.5">
-              Official Agreement & Invoice
+            <span
+              className={`inline-block px-2.5 py-1 rounded font-black text-xs uppercase tracking-wider mb-1.5 ${
+                invoice.invoiceStage === "finalized" || invoice.enableStripe
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-[#FF7A00]/15 text-[#E65100]"
+              }`}
+            >
+              {invoice.invoiceStage === "finalized" || invoice.enableStripe
+                ? "Finalized Agreement & Invoice"
+                : "Initial Quote & Estimate"}
             </span>
             <div className="space-y-0.5 text-xs">
               <p className="font-mono font-bold text-base text-neutral-900">
@@ -743,7 +954,7 @@ Website: https://allthesmokecatering.com`;
                   <input
                     type="number"
                     value={invoice.guestCount}
-                    onChange={(e) => setInvoice({ ...invoice, guestCount: Number(e.target.value) })}
+                    onChange={(e) => handleGuestCountChange(Number(e.target.value))}
                     className="font-bold text-neutral-900 border-b border-stone-300 bg-transparent focus:outline-none focus:border-[#FF7A00] w-16 print:border-none"
                   />
                 </div>
@@ -768,6 +979,29 @@ Website: https://allthesmokecatering.com`;
                 />
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* 1-TAP PRESET SWITCHER (Hidden on print) */}
+        <div className="mt-4 mb-2 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-100 border border-stone-200 print:hidden">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+            Quick Template:
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleLoadPreset("dropoff")}
+              className="px-3 py-1 rounded-lg bg-white hover:bg-stone-50 border border-stone-300 text-neutral-800 text-[11px] font-bold cursor-pointer transition"
+            >
+              🚚 Standard Drop-Off
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLoadPreset("corporate")}
+              className="px-3 py-1 rounded-lg bg-[#EA580C] hover:bg-[#C84A0A] text-white text-[11px] font-bold cursor-pointer transition shadow-sm"
+            >
+              📋 Full-Service Corporate
+            </button>
           </div>
         </div>
 
@@ -833,15 +1067,127 @@ Website: https://allthesmokecatering.com`;
             </tbody>
           </table>
 
-          {/* Add Line Item Button (Hidden on print) */}
-          <div className="mt-3 print:hidden">
+          {/* Add Line Item & Quick-Add Upsell Pills (Hidden on print) */}
+          <div className="mt-3 space-y-2 print:hidden">
             <button
               type="button"
               onClick={handleAddItem}
-              className="text-xs font-bold text-[#E65100] hover:text-[#C2410C] flex items-center gap-1.5 transition"
+              className="text-xs font-bold text-[#E65100] hover:text-[#C2410C] flex items-center gap-1.5 transition cursor-pointer"
             >
               <span>+ Add Custom Meat / Side / Equipment Line</span>
             </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mr-1">
+                Quick-Add:
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: `3rd Smoked Meat Upgrade (${invoice.guestCount} Guests @ $7.00/pp)`,
+                    scope: "Additional third smoked protein added to the buffet spread.",
+                    quantity: invoice.guestCount,
+                    unitPrice: 7,
+                    isPerPerson: true,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + 3rd Meat ($7/pp)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: `Non-Alcoholic Beverage Station (${invoice.guestCount} Guests @ $3.50/pp)`,
+                    scope: "Southern sweet tea, fresh lemonade, bottled water, assorted sodas, cups & ice.",
+                    quantity: invoice.guestCount,
+                    unitPrice: 3.5,
+                    isPerPerson: true,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Drinks ($3.50/pp)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "Chicago Smoked Twinkies - Half Pan (20 pcs)",
+                    scope: "Brisket & cream cheese stuffed jalapeños wrapped in bacon.",
+                    quantity: 1,
+                    unitPrice: 70,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Twinkies Half ($70)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "Chicago Smoked Twinkies - Full Pan (40 pcs)",
+                    scope: "Brisket & cream cheese stuffed jalapeños wrapped in bacon.",
+                    quantity: 1,
+                    unitPrice: 140,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Twinkies Full ($140)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "250-Gal Mobile Offset Smoker (4-Hour Live-Fire Experience)",
+                    scope: "On-site mobile pit rig, hardwood fuel, transport & pitmaster live-fire service ($225/hr add'l).",
+                    quantity: 1,
+                    unitPrice: 1250,
+                    feeEligible: false,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Smoker Rig ($1,250)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "Buffet & Service Attendants (2 Staff x 5 Hours @ $37.50/hr)",
+                    scope: "1 hr setup, 3 hrs buffet/bussing service, 1 hr breakdown.",
+                    quantity: 10,
+                    unitPrice: 37.5,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Attendants ($375)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "Tables, Chairs & Linens (Coordinated Rental)",
+                    scope: "Tables, 60 chairs, linens, vendor delivery/pickup & coordination.",
+                    quantity: 1,
+                    unitPrice: 625,
+                    feeEligible: false,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + Rentals ($625)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -894,17 +1240,38 @@ Website: https://allthesmokecatering.com`;
               </div>
             </div>
 
-            <div className="flex items-center justify-between py-1 text-neutral-600">
+            <div className="flex items-center justify-between py-1 text-neutral-600 gap-2">
               <span>{invoice.serviceFeeLabel || "Service / Production Fee"}:</span>
-              <div className="flex items-center gap-1">
-                <span>$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={invoice.serviceFee}
-                  onChange={(e) => setInvoice({ ...invoice, serviceFee: Number(e.target.value) })}
-                  className="w-20 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
-                />
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5 print:hidden">
+                  <input
+                    type="number"
+                    step="1"
+                    placeholder="%"
+                    value={invoice.serviceFeePercent ?? ""}
+                    onChange={(e) => {
+                      const pct = e.target.value === "" ? undefined : Number(e.target.value);
+                      setInvoice({ ...invoice, serviceFeePercent: pct });
+                    }}
+                    className="w-11 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00]"
+                    title="Auto-calculate % on Food & Staffing (or leave blank for flat $)"
+                  />
+                  <span>%</span>
+                </div>
+                {typeof invoice.serviceFeePercent === "number" && invoice.serviceFeePercent > 0 ? (
+                  <span className="font-mono font-semibold text-neutral-900">${formatUsd(serviceFeeAmount)}</span>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <span>$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={invoice.serviceFee}
+                      onChange={(e) => setInvoice({ ...invoice, serviceFee: Number(e.target.value), serviceFeePercent: undefined })}
+                      className="w-20 font-mono text-right text-neutral-900 bg-transparent border-b border-stone-300 focus:outline-none focus:border-[#FF7A00] print:border-none"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -931,6 +1298,18 @@ Website: https://allthesmokecatering.com`;
               <span className="font-mono text-base text-[#FF7A00]">${formatUsd(totalAmount)}</span>
             </div>
 
+            {isStripeStale && (
+              <div className="p-2 rounded-lg bg-amber-100 border border-amber-400 text-[11px] font-bold text-amber-950 flex items-center justify-between gap-2 print:hidden">
+                <span>⚠️ Deposit changed to ${formatUsd(depositDue)} — refresh Stripe link before sending.</span>
+                <button
+                  type="button"
+                  onClick={handleGenerateStripeDepositLink}
+                  className="px-2 py-0.5 rounded bg-amber-900 text-white text-[10px] font-bold cursor-pointer shrink-0"
+                >
+                  Refresh Link
+                </button>
+              </div>
+            )}
             {/* 50% Lock-In Deposit Section (Highlighted) */}
             <div className="p-3 bg-amber-50 rounded-xl border border-amber-300 space-y-1 print:bg-stone-50 print:border-stone-400">
               <div className="flex justify-between items-center">

@@ -42,6 +42,7 @@ interface PublicInvoiceData {
   notesAndTerms?: string;
   keyNotes?: string;
   optionalAddOns?: OptionalAddOnItem[];
+  invoiceStage?: "quote" | "finalized";
   enableStripe?: boolean;
   stripePaymentLink?: string;
   zelleRecipient?: string;
@@ -150,10 +151,6 @@ export function PublicInvoiceClient() {
   );
 
   const handlePayViaStripe = async () => {
-    if (hasSavedStripeLink && invoice.stripePaymentLink) {
-      window.open(invoice.stripePaymentLink, "_blank", "noopener,noreferrer");
-      return;
-    }
     if (depositDue < 1) return;
     setCreatingCheckout(true);
     try {
@@ -172,6 +169,10 @@ export function PublicInvoiceClient() {
       const data = await res.json();
       if (res.ok && data?.ok && data?.url) {
         window.location.href = data.url;
+        return;
+      }
+      if (hasSavedStripeLink && invoice.stripePaymentLink) {
+        window.open(invoice.stripePaymentLink, "_blank", "noopener,noreferrer");
       }
     } finally {
       setCreatingCheckout(false);
@@ -242,8 +243,16 @@ export function PublicInvoiceClient() {
           </div>
 
           <div className="sm:text-right space-y-1">
-            <span className="inline-block px-3 py-1 rounded-md bg-[#FF7A00]/10 text-[#C84A0A] font-black text-[11px] tracking-wider uppercase">
-              Official Agreement &amp; Invoice
+            <span
+              className={`inline-block px-3 py-1 rounded-md font-black text-[11px] tracking-wider uppercase ${
+                invoice.invoiceStage === "finalized" || invoice.enableStripe
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-[#FF7A00]/10 text-[#C84A0A]"
+              }`}
+            >
+              {invoice.invoiceStage === "finalized" || invoice.enableStripe
+                ? "Finalized Agreement & Invoice"
+                : "Initial Quote & Estimate"}
             </span>
             <p className="font-mono font-bold text-sm text-neutral-950 pt-1">
               Invoice #: {invoice.invoiceNumber}
