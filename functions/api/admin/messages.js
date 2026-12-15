@@ -210,6 +210,13 @@ export async function onRequestPost(context) {
       emailSent = true;
     }
 
+    const invoiceSummaryText =
+      invoiceAttachment && invoiceAttachment.invoiceUrl
+        ? `\n\n────────────────────────\n📄 ATTACHED INVOICE: ${invoiceAttachment.invoiceNumber || "Smokehouse Invoice"}\n• Event Date: ${invoiceAttachment.eventDate || "Pending"} (${Number(invoiceAttachment.guestCount || 0)} Guests)\n• Total Contract Balance: $${Number(invoiceAttachment.totalAmount || 0).toLocaleString()}\n• 50% Lock-In Deposit Due: $${Number(invoiceAttachment.depositDue || 0).toLocaleString()}\n• Invoice Link: ${invoiceAttachment.invoiceUrl}${invoiceAttachment.stripeUrl ? `\n• Stripe Deposit Link: ${invoiceAttachment.stripeUrl}` : ""}`
+        : "";
+
+    const loggedBody = `${messageContent}${invoiceSummaryText}`;
+
     const dbRes = await supabaseRequest(env, "email_logs", {
       method: "POST",
       body: {
@@ -219,7 +226,7 @@ export async function onRequestPost(context) {
         client_name: clientName || recipientEmail,
         sender_email: cleanSenderEmail,
         subject: emailSubject,
-        body: messageContent,
+        body: loggedBody,
         sent_by: sentBy,
       },
     });
@@ -236,7 +243,7 @@ export async function onRequestPost(context) {
       recipient: recipientEmail,
       clientName: clientName || recipientEmail,
       subject: emailSubject,
-      body: messageContent,
+      body: loggedBody,
       sentBy,
       status: emailSent ? "sent" : "queued",
       createdAt: new Date().toISOString(),
