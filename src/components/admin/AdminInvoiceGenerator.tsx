@@ -161,10 +161,11 @@ export function AdminInvoiceGenerator({
     taxRate: 0,
     discount: 0,
     depositPercent: 50,
-    notesAndTerms: `1. 50% lock-in deposit required to reserve Marion's smoker trailer and calendar date.
+    notesAndTerms: `1. 50% lock-in deposit is non-refundable and required to reserve Marion's smoker trailer and calendar date.
 2. Remaining 50% balance due upon trailer rig arrival and meat presentation on event day.
 3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
-4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
+4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.
+5. All The Smoke BBQ & Catering is NOT liable for any damages incurred while our equipment is in use.`,
     keyNotes: "",
     optionalAddOns: [],
     invoiceStage: "quote",
@@ -242,10 +243,11 @@ export function AdminInvoiceGenerator({
       taxRate: 0,
       discount: 0,
       depositPercent: 50,
-      notesAndTerms: `1. 50% lock-in deposit required to reserve Marion's smoker trailer and calendar date.
+      notesAndTerms: `1. 50% lock-in deposit is non-refundable and required to reserve Marion's smoker trailer and calendar date.
 2. Remaining 50% balance due upon trailer rig arrival and meat presentation on event day.
 3. Live-fire cooks require level ground parking for the 18ft offset rig with 10ft clearance.
-4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.`,
+4. Food is held in heated insulated cambros at 160°F+ adhering to strict Illinois sanitary code.
+5. All The Smoke BBQ & Catering is NOT liable for any damages incurred while our equipment is in use.`,
       enableStripe: false,
       stripePaymentLink: savedStripeLink,
       invoiceStage: "quote",
