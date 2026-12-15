@@ -155,13 +155,13 @@ export function Hero() {
             <span>{SITE_CONFIG.brandEmail}</span>
           </a>
 
-          {/* Saturday Drop Highlight Pill */}
+          {/* Holiday Seafood Special Highlight Pill */}
           <a
-            href="#weekend-drop"
+            href="#holiday-seafood"
             className="min-h-[48px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EA580C]/20 border border-[#EA580C]/40 text-[#FF7A00] hover:bg-[#EA580C]/30 transition text-xs font-bold"
           >
-            <span>🔥 Sat Nov 14 Smokehouse Drop</span>
-            <span className="text-[10px] text-amber-200 underline font-semibold">Pre-Order &rarr;</span>
+            <span>🦞 Holiday Seafood Pans: Lobster, Scallops &amp; Shrimp</span>
+            <span className="text-[10px] text-amber-200 underline font-semibold">Inquire &rarr;</span>
           </a>
         </div>
       </aside>

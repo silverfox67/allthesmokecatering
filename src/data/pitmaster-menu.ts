@@ -371,6 +371,17 @@ export const PITMASTER_MENU_ITEMS: MenuItem[] = [
 
   // 4. PITMASTER SPECIALTIES (Marion's specific requests)
   {
+    id: 'seafood-special-pan',
+    name: 'Smokehouse Seafood Special Pan (Lobster, Scallops & Shrimp)',
+    price: 'Market Price • Custom Quote',
+    portion: 'Half Pan or Full Pan (48-Hr Notice)',
+    description: 'Split lobster tails, golden-seared sea scallops, and jumbo wild shrimp brushed in garlic-herb smoked butter over gentle fruitwood embers.',
+    image: '/images/menu/seafood-special-pan.webp',
+    category: 'specialties',
+    popular: true,
+    badge: 'Holiday Special • Pork-Free',
+  },
+  {
     id: 'chicago-smoked-twinkie',
     name: 'Chicago Smoked Twinkie',
     price: '$3.50 / pc • Half (20) $70 • Full (40) $140',
