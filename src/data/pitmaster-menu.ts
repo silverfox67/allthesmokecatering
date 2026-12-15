@@ -375,7 +375,7 @@ export const PITMASTER_MENU_ITEMS: MenuItem[] = [
     name: 'Smokehouse Seafood Special Pan (Lobster, Scallops & Shrimp)',
     price: 'Market Price • Custom Quote',
     portion: 'Half Pan or Full Pan (48-Hr Notice)',
-    description: 'Split lobster tails, golden-seared sea scallops, and jumbo wild shrimp brushed in garlic-herb smoked butter over gentle fruitwood embers.',
+    description: 'Split lobster tails, golden-seared sea scallops, and jumbo wild shrimp brushed in garlic-herb smoked butter over aromatic cedar wood.',
     image: '/images/menu/seafood-special-pan.webp',
     category: 'specialties',
     popular: true,

@@ -28,7 +28,7 @@ export function HolidaySeafoodSpotlight() {
                 </p>
 
                 <p className="text-sm text-stone-300 leading-relaxed">
-                  Prepared to order in garlic-herb smoked butter over gentle fruitwood embers and finished with charred lemon. Available in <strong className="text-white">Half &amp; Full Catering Pans</strong> for December holiday parties, Christmas, and New Year&rsquo;s Eve.
+                  Prepared to order in garlic-herb smoked butter over aromatic cedar wood and finished with charred lemon. Available in <strong className="text-white">Half &amp; Full Catering Pans</strong> for December holiday parties, Christmas, and New Year&rsquo;s Eve.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
