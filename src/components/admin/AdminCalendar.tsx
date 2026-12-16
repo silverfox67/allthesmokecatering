@@ -174,8 +174,8 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
 
         fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
           .then((res) => (res.ok ? res.json() : null))
-          .then(async (data: { success?: boolean; leads?: PitmasterLead[] } | null) => {
-            if (data?.success && Array.isArray(data.leads)) {
+          .then(async (data: { ok?: boolean; success?: boolean; leads?: PitmasterLead[] } | null) => {
+            if (Array.isArray(data?.leads)) {
               setLeads(data.leads);
               const bookedLeads = data.leads.filter((l) => l.status === "booked");
               if (bookedLeads.length > 0) {
