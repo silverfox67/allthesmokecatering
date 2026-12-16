@@ -29,8 +29,13 @@ interface BookedInvoiceDetails {
   serviceStyle?: string;
   guestCount?: number;
   clientPhone?: string;
+  deliveryFee?: number;
+  serviceFee?: number;
+  taxRate?: number;
+  discount?: number;
+  depositPercent?: number;
   keyNotes?: string;
-  lineItems?: Array<{ description?: string; scope?: string }>;
+  lineItems?: Array<{ description?: string; scope?: string; total?: number }>;
 }
 
 const EVENT_TYPE_META: Record<
@@ -358,9 +363,16 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
               .map((li) => `• ${li.description || ""}${li.scope ? `\n  ${li.scope}` : ""}`)
               .join("\n")
           : "";
+      const invSubtotal = (inv?.lineItems || []).reduce((sum, li) => sum + (Number(li.total) || 0), 0);
+      const invTaxable = Math.max(0, invSubtotal + (Number(inv?.deliveryFee) || 0) + (Number(inv?.serviceFee) || 0) - (Number(inv?.discount) || 0));
+      const invTax = Math.round(invTaxable * (Number(inv?.taxRate) || 0) * 100) / 100;
+      const invTotal = Math.round((invTaxable + invTax) * 100) / 100;
+      const paidAmt = Number(l.estimatedTotal) || Math.round(invTotal * ((Number(inv?.depositPercent) || 50) / 100) * 100) / 100;
+
       const fullNotes = inv
         ? [
             inv.serviceStyle ? `Service: ${inv.serviceStyle}` : "",
+            `Payment: $${paidAmt.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Paid • Contract Total: $${invTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
             invoiceLines,
             inv.keyNotes ? `Logistics / Notes:\n${inv.keyNotes}` : "",
           ]

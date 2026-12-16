@@ -163,11 +163,68 @@ interface AdminLeadsPipelineProps {
   subTab?: string;
 }
 
+interface LeadInvoiceLineItem {
+  description?: string;
+  scope?: string;
+  total?: number;
+}
+
+interface LeadInvoiceDetails {
+  invoiceNumber?: string;
+  companyName?: string;
+  eventDate?: string;
+  servingWindow?: string;
+  eventVenue?: string;
+  serviceStyle?: string;
+  guestCount?: number;
+  deliveryFee?: number;
+  serviceFee?: number;
+  taxRate?: number;
+  discount?: number;
+  depositPercent?: number;
+  invoiceStage?: string;
+  lastStripeDeposit?: number;
+  keyNotes?: string;
+  lineItems?: LeadInvoiceLineItem[];
+}
+
+function calcInvoiceTotals(inv: LeadInvoiceDetails): { total: number; depositDue: number } {
+  const subtotal = (inv.lineItems || []).reduce((sum, li) => sum + (Number(li.total) || 0), 0);
+  const delivery = Number(inv.deliveryFee) || 0;
+  const serviceFee = Number(inv.serviceFee) || 0;
+  const discount = Number(inv.discount) || 0;
+  const taxable = Math.max(0, subtotal + delivery + serviceFee - discount);
+  const tax = Math.round(taxable * (Number(inv.taxRate) || 0) * 100) / 100;
+  const total = Math.round((taxable + tax) * 100) / 100;
+  const pct = Number(inv.depositPercent) || 50;
+  const depositDue = Math.round(total * (pct / 100) * 100) / 100;
+  return { total, depositDue };
+}
+
+function formatInvoiceNotes(inv: LeadInvoiceDetails): string {
+  const { total, depositDue } = calcInvoiceTotals(inv);
+  const lines = (inv.lineItems || [])
+    .map((li) => `• ${li.description || ""}${li.scope ? `\n  ${li.scope}` : ""}`)
+    .join("\n");
+  return [
+    `${inv.invoiceNumber || "Invoice"} • ${inv.companyName || ""}`.trim(),
+    inv.servingWindow ? `Window: ${inv.servingWindow}` : "",
+    inv.eventVenue ? `Venue: ${inv.eventVenue}` : "",
+    inv.serviceStyle ? `Service: ${inv.serviceStyle}` : "",
+    `Contract Total: $${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • ${inv.depositPercent || 50}% Deposit: $${depositDue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    lines,
+    inv.keyNotes ? `Logistics / Notes:\n${inv.keyNotes}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEmailInvoice, subTab }: AdminLeadsPipelineProps) {
   const isDay = theme === "day" || theme === "butcher-paper";
   const tab = subTab === "messages" || subTab === "promo" ? subTab : "pipeline";
 
   const [leads, setLeads] = useState<PitmasterLead[]>([]);
+  const [leadInvoices, setLeadInvoices] = useState<Record<string, LeadInvoiceDetails>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("active");
   const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
@@ -227,12 +284,37 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
 
     fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
-      .then((data) => {
-        if (data?.ok && Array.isArray(data.leads)) {
-          setLeads(data.leads as PitmasterLead[]);
+      .then(async (data) => {
+        if (Array.isArray(data?.leads)) {
+          const remoteLeads = data.leads as PitmasterLead[];
+          setLeads(remoteLeads);
           try {
-            localStorage.setItem("ats_pitmaster_leads", JSON.stringify(data.leads));
+            localStorage.setItem("ats_pitmaster_leads", JSON.stringify(remoteLeads));
           } catch {}
+
+          const entries = await Promise.all(
+            remoteLeads.map(async (l) => {
+              try {
+                const invRes = await fetch(`/api/invoice?id=${encodeURIComponent(l.id)}&t=${Date.now()}`, {
+                  cache: "no-store",
+                });
+                if (!invRes.ok) return null;
+                const invData = (await invRes.json()) as {
+                  ok?: boolean;
+                  invoice?: LeadInvoiceDetails;
+                };
+                if (invData?.ok && invData.invoice) {
+                  return [l.id, invData.invoice] as const;
+                }
+              } catch {}
+              return null;
+            })
+          );
+          const map: Record<string, LeadInvoiceDetails> = {};
+          for (const entry of entries) {
+            if (entry) map[entry[0]] = entry[1];
+          }
+          setLeadInvoices(map);
         }
       })
       .catch(() => {
@@ -767,14 +849,21 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                       </span>
                     </div>
 
-                    {/* Package Name + Price (High-Contrast Black in Day mode) */}
+                    {/* Package Name + Payment Status */}
                     <div
-                      className={`hidden xl:block text-[11px] truncate max-w-[220px] shrink-0 font-bold ${
+                      className={`hidden xl:flex items-center gap-1.5 text-[11px] truncate max-w-[260px] shrink-0 font-bold ${
                         isDay ? "text-black" : "text-stone-200"
                       }`}
-                      title={lead.packageName}
+                      title={leadInvoices[lead.id]?.lineItems?.[0]?.description || lead.packageName}
                     >
-                      {lead.packageName || "—"}
+                      <span className="truncate">
+                        {leadInvoices[lead.id]?.lineItems?.[0]?.description || lead.packageName || "—"}
+                      </span>
+                      {lead.status === "booked" && (lead.estimatedTotal || leadInvoices[lead.id]) && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-black shrink-0">
+                          💳 ${Number(lead.estimatedTotal || calcInvoiceTotals(leadInvoices[lead.id]).depositDue).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Paid
+                        </span>
+                      )}
                     </div>
 
                     {/* Phone Number */}
@@ -818,11 +907,11 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                       <span>Ask Review</span>
                     </button>
 
-                    {/* Location (High-Contrast Black in Day mode) */}
-                    <div className={`hidden lg:block text-[11px] truncate max-w-[120px] shrink-0 font-bold ${
+                    {/* Location (prefers saved invoice venue) */}
+                    <div className={`hidden lg:block text-[11px] truncate max-w-[140px] shrink-0 font-bold ${
                       isDay ? "text-black" : "text-stone-300"
                     }`}>
-                      {lead.deliveryAddress ? lead.deliveryAddress.split(",")[0] : "Chicago, IL"}
+                      {(leadInvoices[lead.id]?.eventVenue || lead.deliveryAddress || "Chicago, IL").split(",")[0]}
                     </div>
                   </div>
 
@@ -960,23 +1049,34 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                       <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Event Date &amp; Guests</span>
                         <span className="font-bold mt-0.5 block">
-                          {lead.eventDate || "Date Pending"} • {lead.guestCount} Guests ({lead.eventType || "private"})
+                          {leadInvoices[lead.id]?.eventDate || lead.eventDate || "Date Pending"} • {leadInvoices[lead.id]?.guestCount || lead.guestCount} Guests ({lead.eventType || "private"})
                         </span>
                       </div>
                       <div className={`p-3 rounded-xl border sm:col-span-2 ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Package &amp; Est. Subtotal</span>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                          {lead.status === "booked" ? "Package & Payment Status" : "Package & Est. Subtotal"}
+                        </span>
                         <span className="font-bold mt-0.5 block">
-                          {lead.packageName || "Custom Inquiry"}
-                          {lead.estimatedTotal ? ` • Est. $${Number(lead.estimatedTotal).toLocaleString()}` : ""}
+                          {leadInvoices[lead.id]?.lineItems?.[0]?.description || lead.packageName || "Custom Inquiry"}
+                          {leadInvoices[lead.id]
+                            ? ` • Contract Total: $${calcInvoiceTotals(leadInvoices[lead.id]).total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : lead.estimatedTotal
+                            ? ` • Est. $${Number(lead.estimatedTotal).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : ""}
+                          {lead.status === "booked" && (lead.estimatedTotal || leadInvoices[lead.id]) && (
+                            <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 border border-emerald-500/40 text-emerald-400">
+                              💳 Paid: ${Number(lead.estimatedTotal || calcInvoiceTotals(leadInvoices[lead.id]).depositDue).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          )}
                         </span>
                       </div>
                       <div className={`p-3 rounded-xl border ${isDay ? "bg-white border-stone-200/80" : "bg-[#11100E] border-zinc-800"}`}>
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-400">Venue / Address</span>
-                        <span className="font-bold mt-0.5 block">{lead.deliveryAddress || "Venue TBD"}</span>
+                        <span className="font-bold mt-0.5 block">{leadInvoices[lead.id]?.eventVenue || lead.deliveryAddress || "Venue TBD"}</span>
                       </div>
                     </div>
 
-                    {/* Clean Readable Message Body */}
+                    {/* Clean Readable Message / Saved Invoice Specs Body */}
                     <div
                       className={`p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans ${
                         isDay
@@ -984,7 +1084,9 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                           : "bg-[#11100E] border-zinc-800 text-stone-200"
                       }`}
                     >
-                      {lead.notes || "No special requests submitted for this inquiry."}
+                      {leadInvoices[lead.id]
+                        ? formatInvoiceNotes(leadInvoices[lead.id])
+                        : lead.notes || "No special requests submitted for this inquiry."}
                     </div>
 
                     {/* Bottom Action Bar (Screenshot 2: Update Status pills on Left, Action buttons on Right) */}
@@ -1286,10 +1388,31 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                 </span>
                 <div className={`flex items-center gap-2 text-sm sm:text-base font-black ${isDay ? "text-black" : "text-stone-100"}`}>
                   <span>👥</span>
-                  <span>{blowUpLead.guestCount} Guests</span>
+                  <span>{leadInvoices[blowUpLead.id]?.guestCount || blowUpLead.guestCount} Guests</span>
                 </div>
               </div>
             </div>
+
+            {leadInvoices[blowUpLead.id] && (
+              <div
+                className={`p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs font-bold ${
+                  isDay ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-emerald-950/30 border-emerald-700/50 text-emerald-200"
+                }`}
+              >
+                <span>
+                  📄 {leadInvoices[blowUpLead.id].invoiceNumber || "Invoice"} • Total:{" "}
+                  <strong>
+                    ${calcInvoiceTotals(leadInvoices[blowUpLead.id]).total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                </span>
+                <span>
+                  {blowUpLead.status === "booked" ? "💳 Paid / Deposit:" : "50% Deposit:"}{" "}
+                  <strong>
+                    ${Number(blowUpLead.estimatedTotal || calcInvoiceTotals(leadInvoices[blowUpLead.id]).depositDue).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                </span>
+              </div>
+            )}
 
             {/* QUOTE & EVENT SPECIFICATIONS CARD (Screenshot 3) */}
             <div className="space-y-2">
@@ -1303,7 +1426,9 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                     : "bg-[#11100E] border-zinc-800 text-stone-200"
                 }`}
               >
-                {blowUpLead.notes || "No additional specifications recorded."}
+                {leadInvoices[blowUpLead.id]
+                  ? formatInvoiceNotes(leadInvoices[blowUpLead.id])
+                  : blowUpLead.notes || "No additional specifications recorded."}
               </div>
             </div>
 
