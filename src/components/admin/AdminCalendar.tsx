@@ -915,20 +915,20 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
                     {ev.clientName && <div>👤 <strong>Client:</strong> {ev.clientName} ({ev.clientPhone || "No phone"})</div>}
                   </div>
 
-                  {/* Large High-Contrast Bottom Box */}
+                  {/* Compact 1-Line Notes Preview (Tap to open full Blowup slip) */}
                   {ev.notes && (
-                    <div
-                      className={`p-3 sm:p-3.5 rounded-xl border text-xs sm:text-sm font-bold leading-relaxed space-y-1 ${
+                    <button
+                      type="button"
+                      onClick={() => setBlowUpEvent(ev)}
+                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
                         isDay
-                          ? "bg-white border-stone-300 text-black shadow-2xs"
-                          : "bg-black/30 border-zinc-800 text-stone-200"
+                          ? "bg-white border-stone-200 text-stone-700 hover:border-[#EA580C]"
+                          : "bg-black/30 border-zinc-800 text-stone-300 hover:border-[#FF7A00]"
                       }`}
                     >
-                      <span className="text-[10px] uppercase font-black tracking-wider text-[#EA580C] block">
-                        📝 Notes &amp; Prep Instructions:
-                      </span>
-                      <p className="whitespace-pre-wrap">{ev.notes}</p>
-                    </div>
+                      <span className="truncate">📝 {ev.notes.split("\n")[0]}</span>
+                      <span className="text-[#EA580C] font-black shrink-0">Full Details (Blowup) →</span>
+                    </button>
                   )}
                 </div>
               );
