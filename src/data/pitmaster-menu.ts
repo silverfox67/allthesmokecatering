@@ -176,6 +176,16 @@ export const PITMASTER_MENU_ITEMS: MenuItem[] = [
     badge: 'Pitmaster Signature',
   },
   {
+    id: 'pulled-pork',
+    name: 'Hickory Smoked Pulled Pork',
+    price: 'Half $100 • Full (8–10 lbs) $195',
+    portion: 'Half Pan (4–5 lbs) or Full Pan (8–10 lbs)',
+    description: 'Low-and-slow hickory-smoked pork shoulder hand-pulled with rich mahogany bark, natural pit juices, and signature smokehouse seasoning.',
+    image: '/images/menu/pulled-pork.jpg',
+    category: 'smoked-meats',
+    badge: 'Party Pan Favorite',
+  },
+  {
     id: 'half-chicken-dinner',
     name: 'Half Smoked Chicken Plate',
     price: '$18',
