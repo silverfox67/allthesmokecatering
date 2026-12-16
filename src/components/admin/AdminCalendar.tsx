@@ -20,6 +20,19 @@ export interface CalendarEvent {
   isCompleted: boolean;
 }
 
+interface BookedInvoiceDetails {
+  invoiceNumber?: string;
+  companyName?: string;
+  eventDate?: string;
+  servingWindow?: string;
+  eventVenue?: string;
+  serviceStyle?: string;
+  guestCount?: number;
+  clientPhone?: string;
+  keyNotes?: string;
+  lineItems?: Array<{ description?: string; scope?: string }>;
+}
+
 const EVENT_TYPE_META: Record<
   CalendarEventType,
   { label: string; chipDay: string; chipDark: string; icon: string }
@@ -124,6 +137,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
   const schedulePanelRef = useRef<HTMLDivElement>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [leads, setLeads] = useState<PitmasterLead[]>([]);
+  const [bookedInvoices, setBookedInvoices] = useState<Record<string, BookedInvoiceDetails>>({});
   const [showAddModal, setShowAddModal] = useState(false);
   const [blowUpEvent, setBlowUpEvent] = useState<CalendarEvent | null>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
@@ -160,9 +174,35 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
 
         fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
           .then((res) => (res.ok ? res.json() : null))
-          .then((data: { success?: boolean; leads?: PitmasterLead[] } | null) => {
+          .then(async (data: { success?: boolean; leads?: PitmasterLead[] } | null) => {
             if (data?.success && Array.isArray(data.leads)) {
               setLeads(data.leads);
+              const bookedLeads = data.leads.filter((l) => l.status === "booked");
+              if (bookedLeads.length > 0) {
+                const entries = await Promise.all(
+                  bookedLeads.map(async (l) => {
+                    try {
+                      const invRes = await fetch(`/api/invoice?id=${encodeURIComponent(l.id)}&t=${Date.now()}`, {
+                        cache: "no-store",
+                      });
+                      if (!invRes.ok) return null;
+                      const invData = (await invRes.json()) as {
+                        ok?: boolean;
+                        invoice?: BookedInvoiceDetails;
+                      };
+                      if (invData?.ok && invData.invoice) {
+                        return [l.id, invData.invoice] as const;
+                      }
+                    } catch {}
+                    return null;
+                  })
+                );
+                const map: Record<string, BookedInvoiceDetails> = {};
+                for (const entry of entries) {
+                  if (entry) map[entry[0]] = entry[1];
+                }
+                setBookedInvoices(map);
+              }
             }
           })
           .catch(() => {});
@@ -291,29 +331,59 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
     calendarDays.push({ dayNum: i, dateStr, isCurrentMonth: false });
   }
 
-  // Merge confirmed Booked leads from Leads Pipeline into Calendar events automatically
+  // Merge confirmed Booked leads from Leads Pipeline (+ saved Invoice details) into Calendar events automatically
   const bookedLeadEvents: CalendarEvent[] = leads
-    .filter((l) => l.status === "booked" && /^\d{4}-\d{2}-\d{2}$/.test(l.eventDate || ""))
-    .filter(
-      (l) =>
-        !events.some(
-          (e) =>
-            e.eventDate === l.eventDate &&
-            (e.clientName || "").toLowerCase() === (l.name || "").toLowerCase()
-        )
-    )
-    .map((l) => ({
-      id: `lead-${l.id}`,
-      title: `${l.name}: ${l.guestCount || "TBD"} Guests (${l.packageName || "Catering"})`,
-      eventType: "gig" as CalendarEventType,
-      eventDate: l.eventDate,
-      timeSlot: "Booked Catering Event",
-      guestCount: l.guestCount || undefined,
-      notes: l.notes,
-      clientName: l.name,
-      clientPhone: l.phone,
-      isCompleted: false,
-    }));
+    .filter((l) => l.status === "booked")
+    .filter((l) => {
+      const inv = bookedInvoices[l.id];
+      const d = inv?.eventDate || l.eventDate || "";
+      return /^\d{4}-\d{2}-\d{2}$/.test(d);
+    })
+    .filter((l) => {
+      const inv = bookedInvoices[l.id];
+      const d = inv?.eventDate || l.eventDate || "";
+      return !events.some(
+        (e) =>
+          e.eventDate === d &&
+          (e.clientName || "").toLowerCase() === (l.name || "").toLowerCase()
+      );
+    })
+    .map((l) => {
+      const inv = bookedInvoices[l.id];
+      const eventDate = inv?.eventDate || l.eventDate;
+      const guestCount = inv?.guestCount || l.guestCount || undefined;
+      const invoiceLines =
+        inv?.lineItems && inv.lineItems.length > 0
+          ? inv.lineItems
+              .map((li) => `• ${li.description || ""}${li.scope ? `\n  ${li.scope}` : ""}`)
+              .join("\n")
+          : "";
+      const fullNotes = inv
+        ? [
+            inv.serviceStyle ? `Service: ${inv.serviceStyle}` : "",
+            invoiceLines,
+            inv.keyNotes ? `Logistics / Notes:\n${inv.keyNotes}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        : l.notes;
+
+      return {
+        id: `lead-${l.id}`,
+        title: inv
+          ? `${l.name}${inv.companyName ? ` (${inv.companyName})` : ""}: ${guestCount || "TBD"} Guests (${inv.invoiceNumber || "Booked"})`
+          : `${l.name}: ${guestCount || "TBD"} Guests (${l.packageName || "Catering"})`,
+        eventType: "gig" as CalendarEventType,
+        eventDate,
+        timeSlot: inv?.servingWindow || "Booked Catering Event",
+        guestCount,
+        location: inv?.eventVenue || l.deliveryAddress || undefined,
+        notes: fullNotes,
+        clientName: l.name,
+        clientPhone: inv?.clientPhone || l.phone,
+        isCompleted: false,
+      };
+    });
 
   const allEvents = [...events, ...bookedLeadEvents];
 
