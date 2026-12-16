@@ -119,6 +119,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [calendarViewFilter, setCalendarViewFilter] = useState<"all" | "gigs" | "internal">("all");
+  const [calendarSortMode, setCalendarSortMode] = useState<"upcoming" | "recent">("upcoming");
   const [showPastEvents, setShowPastEvents] = useState(false);
   const schedulePanelRef = useRef<HTMLDivElement>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -325,7 +326,11 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
       if (!showPastEvents && e.eventDate < todayStr) return false;
       return true;
     })
-    .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+    .sort((a, b) =>
+      calendarSortMode === "recent"
+        ? b.id.localeCompare(a.id)
+        : a.eventDate.localeCompare(b.eventDate)
+    );
 
   // Month Metrics
   const curMonthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
@@ -460,76 +465,95 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
         </div>
       </div>
 
-      {/* 3. INTERACTIVE MONTH CALENDAR GRID */}
+      {/* 3. INTERACTIVE MONTH CALENDAR GRID (Blind Cook Layout) */}
       <div
-        className={`rounded-3xl border p-5 sm:p-7 space-y-5 shadow-xl ${
+        className={`rounded-2xl border p-5 sm:p-6 space-y-4 shadow-xl ${
           isDay ? "bg-[#FFFFFF] border-[#E2DACF]" : "bg-[#141417] border-zinc-800"
         }`}
       >
-        {/* Month Navigation Bar */}
+        {/* Month Navigation Bar + Legend */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-zinc-800">
-          <div className="flex items-center gap-3">
-            <h3 className={`font-display text-2xl font-black tracking-wide ${isDay ? "text-black" : "text-white"}`}>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={prevMonth}
+              aria-label="Previous Month"
+              className={`h-8 w-8 rounded-lg border flex items-center justify-center text-sm font-black transition-colors cursor-pointer ${
+                isDay
+                  ? "bg-white border-stone-300 text-stone-800 hover:bg-stone-100"
+                  : "bg-zinc-800 border-zinc-700 text-stone-200 hover:bg-zinc-700"
+              }`}
+              title="Previous month"
+            >
+              ‹
+            </button>
+            <h3 className={`font-display text-base sm:text-lg font-black min-w-[160px] text-center ${isDay ? "text-black" : "text-white"}`}>
               {currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </h3>
             <button
               type="button"
-              onClick={jumpToday}
-              className={`px-3 py-1 rounded-lg text-xs font-black border transition-colors cursor-pointer ${
+              onClick={nextMonth}
+              aria-label="Next Month"
+              className={`h-8 w-8 rounded-lg border flex items-center justify-center text-sm font-black transition-colors cursor-pointer ${
                 isDay
-                  ? "bg-white border-stone-400 text-black hover:bg-stone-100"
-                  : "bg-zinc-800 border-zinc-700 text-stone-300 hover:bg-zinc-700"
+                  ? "bg-white border-stone-300 text-stone-800 hover:bg-stone-100"
+                  : "bg-zinc-800 border-zinc-700 text-stone-200 hover:bg-zinc-700"
+              }`}
+              title="Next month"
+            >
+              ›
+            </button>
+            <button
+              type="button"
+              onClick={jumpToday}
+              className={`text-xs h-8 px-2.5 ml-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                isDay
+                  ? "text-[#EA580C] hover:bg-orange-50"
+                  : "text-[#FF8C38] hover:bg-zinc-800"
               }`}
             >
               Today
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={prevMonth}
-              aria-label="Previous Month"
-              className={`p-2 rounded-xl border text-xs font-black transition-colors cursor-pointer ${
-                isDay
-                  ? "bg-white border-stone-400 text-black hover:bg-stone-100"
-                  : "bg-zinc-800 border-zinc-700 text-stone-300 hover:bg-zinc-700"
-              }`}
-            >
-              « Prev
-            </button>
-            <button
-              type="button"
-              onClick={nextMonth}
-              aria-label="Next Month"
-              className={`p-2 rounded-xl border text-xs font-black transition-colors cursor-pointer ${
-                isDay
-                  ? "bg-white border-stone-400 text-black hover:bg-stone-100"
-                  : "bg-zinc-800 border-zinc-700 text-stone-300 hover:bg-zinc-700"
-              }`}
-            >
-              Next »
-            </button>
+          {/* Legend & Clear Date */}
+          <div className={`flex flex-wrap items-center gap-4 text-xs font-semibold ${isDay ? "text-stone-700" : "text-stone-300"}`}>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] inline-block shadow-xs" />
+              <span>Client Gig</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block shadow-xs" />
+              <span>Internal Event</span>
+            </div>
+            {selectedDateStr && (
+              <button
+                type="button"
+                onClick={() => setSelectedDateStr(null)}
+                className="text-xs h-7 px-2 font-bold text-[#EA580C] hover:underline cursor-pointer"
+              >
+                Clear Date ({selectedDateStr})
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Day of Week Headers */}
-        <div className={`grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-black uppercase tracking-wider ${isDay ? "text-black" : "text-stone-400"}`}>
-          <div>Sun</div>
-          <div>Mon</div>
-          <div>Tue</div>
-          <div>Wed</div>
-          <div>Thu</div>
-          <div>Fri</div>
-          <div>Sat</div>
+        {/* 7-Day Weekday Header */}
+        <div className={`grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold mb-1 ${isDay ? "text-stone-700" : "text-stone-300"}`}>
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+            <div key={day} className="py-1 uppercase tracking-wider">{day}</div>
+          ))}
         </div>
 
-        {/* Days Grid */}
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        {/* Compact Dot-Indicator Calendar Grid Cells */}
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs sm:text-sm">
           {calendarDays.map((calDay, idx) => {
             const isSelected = calDay.dateStr === selectedDateStr;
-            const isToday = calDay.dateStr === new Date().toISOString().split("T")[0];
+            const isToday = calDay.dateStr === todayStr;
             const dayEvents = allEvents.filter((e) => e.eventDate === calDay.dateStr);
+            const dayGigs = dayEvents.filter((e) => e.eventType === "gig");
+            const dayInternal = dayEvents.filter((e) => e.eventType !== "gig");
+            const hasItems = dayEvents.length > 0;
 
             return (
               <div
@@ -537,67 +561,61 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
                 onClick={() => {
                   const next = selectedDateStr === calDay.dateStr ? null : calDay.dateStr;
                   setSelectedDateStr(next);
+                  setNewEvent((prev) => ({ ...prev, eventDate: calDay.dateStr }));
                   if (next) {
                     setTimeout(() => {
                       schedulePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
                     }, 50);
                   }
                 }}
-                className={`min-h-[90px] sm:min-h-[110px] p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                className={`p-1.5 sm:p-2.5 rounded-xl cursor-pointer transition-all flex flex-col items-center justify-between min-h-[48px] sm:min-h-[56px] ${
                   isSelected
                     ? isDay
-                      ? "bg-[#FAF5EF] border-[#EA580C] ring-2 ring-[#EA580C]/20 shadow-md"
-                      : "bg-[#1C1815] border-[#FF7A00] ring-2 ring-[#FF7A00]/25 shadow-md"
+                      ? "ring-2 ring-[#EA580C] bg-orange-50 font-bold border-2 border-[#EA580C] shadow-sm"
+                      : "ring-2 ring-[#FF7A00] bg-orange-950/60 font-bold border-2 border-[#FF7A00] shadow-sm"
+                    : isToday
+                    ? isDay
+                      ? "bg-amber-50 font-bold border-2 border-amber-400"
+                      : "bg-amber-950/40 font-bold border-2 border-amber-500"
                     : calDay.isCurrentMonth
                     ? isDay
-                      ? "bg-[#FAF8F5] border-[#E8E1D5] hover:border-amber-400"
-                      : "bg-[#181614] border-zinc-800/80 hover:border-zinc-700"
+                      ? "hover:bg-orange-50/60 bg-white border border-stone-200 shadow-xs"
+                      : "hover:bg-zinc-800/80 bg-zinc-900/60 border border-zinc-800"
                     : isDay
-                    ? "bg-[#F4EFEA]/50 border-stone-200/50 opacity-40"
-                    : "bg-zinc-900/40 border-zinc-900 opacity-40"
+                    ? "bg-stone-50/60 border border-stone-100 opacity-40"
+                    : "bg-zinc-950/40 border border-zinc-900 opacity-35"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`text-xs font-black w-6 h-6 flex items-center justify-center rounded-full ${
-                      isToday
-                        ? "bg-[#EA580C] text-white"
-                        : isDay
-                        ? "text-black"
-                        : "text-stone-200"
-                    }`}
-                  >
-                    {calDay.dayNum}
-                  </span>
-                  {dayEvents.length > 0 && (
-                    <span className="text-[10px] font-black text-amber-500">
-                      {dayEvents.length}
-                    </span>
-                  )}
-                </div>
+                <span
+                  className={`text-xs sm:text-sm font-bold ${
+                    isToday
+                      ? isDay
+                        ? "text-amber-900 font-extrabold"
+                        : "text-amber-300 font-extrabold"
+                      : isDay
+                      ? "text-stone-900 font-bold"
+                      : "text-stone-100 font-bold"
+                  }`}
+                >
+                  {calDay.dayNum}
+                </span>
 
-                {/* Event Chips */}
-                <div className="space-y-1 mt-1 overflow-hidden">
-                  {dayEvents.slice(0, 2).map((ev) => {
-                    const meta = EVENT_TYPE_META[ev.eventType] || EVENT_TYPE_META.other;
-                    return (
-                      <div
-                        key={ev.id}
-                        className={`text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded truncate font-bold ${
-                          isDay ? meta.chipDay : meta.chipDark
-                        }`}
-                        title={ev.title}
-                      >
-                        {meta.icon} {ev.title}
-                      </div>
-                    );
-                  })}
-                  {dayEvents.length > 2 && (
-                    <div className={`text-[9px] font-black pl-1 ${isDay ? "text-black" : "text-stone-400"}`}>
-                      +{dayEvents.length - 2} more
-                    </div>
-                  )}
-                </div>
+                {hasItems && (
+                  <div className="flex items-center gap-1 mt-1">
+                    {dayGigs.length > 0 && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-[#EA580C]"
+                        title={`${dayGigs.length} Client Gig(s)`}
+                      />
+                    )}
+                    {dayInternal.length > 0 && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-blue-500"
+                        title={`${dayInternal.length} Internal Event(s)`}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -607,100 +625,112 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
       </>
       )}
 
-      {/* 4. SELECTED DAY / UNIFIED UPCOMING SCHEDULE ROSTER (Always visible below calendar, Blind Cook style) */}
-      <div
-        ref={schedulePanelRef}
-        className={`rounded-3xl border p-5 sm:p-7 space-y-4 shadow-xl ${
-          isDay ? "bg-[#FFFFFF] border-[#E2DACF]" : "bg-[#141210] border-zinc-800"
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-zinc-800 pb-3">
-          <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#FF7A00] block">
-              {selectedDateStr ? "Filtered by Day" : "Unified Upcoming Schedule"}
-            </span>
-            <h3 className={`font-display text-xl font-black ${isDay ? "text-black" : "text-white"}`}>
-              {selectedDateStr
-                ? new Date(selectedDateStr + "T12:00:00").toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  })
-                : "Upcoming Catering Gigs & Pit Prep"}
-            </h3>
+      {/* 4. SCHEDULE VIEW & EVENT FILTERS (Blind Cook Layout) */}
+      <div ref={schedulePanelRef} className="space-y-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* Category Filter Pills */}
+          <div className={`flex items-center gap-1 p-1 rounded-lg border ${isDay ? "bg-stone-100 border-stone-200" : "bg-zinc-900 border-zinc-800"}`}>
+            {(
+              [
+                { key: "all", label: "All Schedule" },
+                { key: "gigs", label: "Client Gigs" },
+                { key: "internal", label: "Internal Tasks" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setCalendarViewFilter(f.key)}
+                className={`text-xs h-7 px-2.5 sm:px-3 rounded-md font-semibold transition cursor-pointer ${
+                  calendarViewFilter === f.key
+                    ? "bg-[#EA580C] hover:bg-[#C84A0A] text-white shadow-xs"
+                    : isDay
+                    ? "text-stone-700 hover:text-stone-950 hover:bg-white"
+                    : "text-stone-300 hover:text-white hover:bg-zinc-800"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Filter Pills: All / Gigs / Internal */}
-            <div className={`inline-flex rounded-xl p-0.5 border ${isDay ? "bg-stone-100 border-stone-300" : "bg-zinc-900 border-zinc-700"}`}>
-              {(
-                [
-                  { key: "all", label: "All" },
-                  { key: "gigs", label: "Gigs" },
-                  { key: "internal", label: "Internal" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setCalendarViewFilter(f.key)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    calendarViewFilter === f.key
-                      ? "bg-[#EA580C] text-white shadow-xs"
-                      : isDay
-                      ? "text-stone-700 hover:text-black"
-                      : "text-stone-400 hover:text-white"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+          {/* Sort Order Switcher + Show Past */}
+          <div className="flex items-center gap-1.5 flex-wrap self-end sm:self-auto">
+            <span className={`text-xs font-bold hidden md:inline ${isDay ? "text-stone-700" : "text-stone-300"}`}>Sort:</span>
+            <div className={`flex items-center gap-1 p-1 rounded-lg border ${isDay ? "bg-stone-100 border-stone-200" : "bg-zinc-900 border-zinc-800"}`}>
+              <button
+                type="button"
+                onClick={() => setCalendarSortMode("upcoming")}
+                className={`text-xs h-7 px-2.5 rounded-md font-semibold transition cursor-pointer ${
+                  calendarSortMode === "upcoming"
+                    ? "bg-[#EA580C] hover:bg-[#C84A0A] text-white shadow-xs"
+                    : isDay
+                    ? "text-stone-700 hover:text-stone-950 hover:bg-white"
+                    : "text-stone-300 hover:text-white hover:bg-zinc-800"
+                }`}
+              >
+                📅 Today &amp; Upcoming
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarSortMode("recent")}
+                className={`text-xs h-7 px-2.5 rounded-md font-semibold transition cursor-pointer ${
+                  calendarSortMode === "recent"
+                    ? "bg-[#EA580C] hover:bg-[#C84A0A] text-white shadow-xs"
+                    : isDay
+                    ? "text-stone-700 hover:text-stone-950 hover:bg-white"
+                    : "text-stone-300 hover:text-white hover:bg-zinc-800"
+                }`}
+              >
+                🕒 Recently Added
+              </button>
             </div>
-
             {!selectedDateStr && (
               <button
                 type="button"
                 onClick={() => setShowPastEvents((prev) => !prev)}
-                className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                className={`text-xs h-9 px-2.5 rounded-lg border font-semibold transition cursor-pointer ${
                   showPastEvents
                     ? "bg-[#EA580C]/20 border-[#EA580C] text-[#FF8C38]"
                     : isDay
-                    ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-50"
-                    : "bg-zinc-900 border-zinc-700 text-stone-300 hover:bg-zinc-800"
+                    ? "bg-white border-stone-200 text-stone-700 hover:bg-stone-50"
+                    : "bg-zinc-900 border-zinc-800 text-stone-300 hover:bg-zinc-800"
                 }`}
               >
                 {showPastEvents ? "Showing Past" : "Show Past"}
               </button>
             )}
-
-            {selectedDateStr && (
-              <button
-                type="button"
-                onClick={() => setSelectedDateStr(null)}
-                className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                  isDay
-                    ? "bg-stone-100 border-stone-300 text-stone-800 hover:bg-stone-200"
-                    : "bg-zinc-800 border-zinc-700 text-stone-200 hover:bg-zinc-700"
-                }`}
-              >
-                Clear Date ✕
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr || todayStr }));
-                setShowAddModal(true);
-              }}
-              className="text-xs font-black text-[#EA580C] hover:underline cursor-pointer"
-            >
-              {selectedDateStr ? "+ Add to this date" : "+ Schedule Event"}
-            </button>
           </div>
         </div>
 
+        {/* Day Filter Banner */}
+        {selectedDateStr && (
+          <div className="flex items-center justify-between p-2.5 rounded-lg bg-orange-50 border border-orange-200 dark:bg-orange-950/40 dark:border-orange-800/60">
+            <span className="px-2.5 py-0.5 rounded-md text-xs bg-orange-100 text-orange-950 border border-orange-300 font-bold dark:bg-orange-950/70 dark:text-orange-200 dark:border-orange-800">
+              Filtered by Day:{" "}
+              {new Date(selectedDateStr + "T12:00:00").toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedDateStr(null)}
+              className="text-xs h-6 px-2 rounded-md font-bold text-[#EA580C] hover:text-[#C84A0A] hover:bg-orange-100 dark:hover:bg-orange-950/60 cursor-pointer"
+            >
+              Show All Dates
+            </button>
+          </div>
+        )}
+
+      {/* UNIFIED SCHEDULE FEED */}
+      <div
+        className={`rounded-2xl border p-5 sm:p-6 space-y-4 shadow-xl ${
+          isDay ? "bg-[#FFFFFF] border-[#E2DACF]" : "bg-[#141210] border-zinc-800"
+        }`}
+      >
         {filteredBottomEvents.length === 0 ? (
           <div className={`py-8 text-center text-xs font-bold space-y-2 ${isDay ? "text-black" : "text-stone-400"}`}>
             <p>
@@ -835,6 +865,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
             })}
           </div>
         )}
+      </div>
       </div>
 
       {/* 5. ADD EVENT MODAL */}
