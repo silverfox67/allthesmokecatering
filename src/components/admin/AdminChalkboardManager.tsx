@@ -137,10 +137,10 @@ export const SIGNATURE_PRESET_SPECIALS = [
     menuTargetId: "pitmaster-mac",
   },
   {
-    name: "Smokehouse Baked Beans (w/ Burnt Ends)",
+    name: "Smokehouse Baked Beans w/ Bacon",
     price: "Half Pan $55 • Full Pan $95",
     parsedPrice: 55,
-    tagline: "Slow-simmered navy beans simmered with brisket burnt ends, brown sugar & dark molasses",
+    tagline: "Slow-simmered navy beans simmered with thick-cut hardwood-smoked bacon, brown sugar & dark molasses",
     badge: "Smokehouse Classic",
     categoryTab: "sides" as const,
     menuTargetId: "smokehouse-beans",

@@ -416,11 +416,11 @@ export function SmokehouseOrderTray() {
                     {
                       id: "baked-beans-half-pan",
                       baseId: "baked-beans",
-                      name: "Smokehouse Baked Beans w/ Burnt Ends",
+                      name: "Smokehouse Baked Beans w/ Bacon",
                       shortLabel: "+ Baked Beans Half Pan ($55)",
                       selectedOption: "Half Pan (15–20)",
                       price: 55,
-                      image: "/images/menu/smokehouse-baked-beans.webp",
+                      image: "/images/menu/baked-beans-bacon.jpg",
                       category: "sides",
                     },
                     {

@@ -85,7 +85,7 @@ const DEFAULT_PARTY_PANS: PartyPanPricingItem[] = [
   },
   {
     id: "pan-baked-beans",
-    name: "Smokehouse Baked Beans (w/ Burnt Ends)",
+    name: "Smokehouse Baked Beans w/ Bacon",
     category: "sides",
     halfPanPrice: 55,
     fullPanPrice: 95,
