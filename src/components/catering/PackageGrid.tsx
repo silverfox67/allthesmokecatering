@@ -13,6 +13,7 @@ import {
   PackageDetailModal,
   PackageModalData,
 } from "./PackageDetailModal";
+import { trackEvent } from "@/utils/analytics";
 
 type TabKey = "per-person" | "turnkey" | "meal-prep";
 
@@ -136,6 +137,11 @@ export function PackageGrid() {
   const [modalData, setModalData] = useState<PackageModalData | null>(null);
 
   const handleOpenModal = (data: PackageModalData) => {
+    trackEvent("select_package_details", {
+      package_type: data.type,
+      package_id: data.pkg.id,
+      package_name: data.pkg.name,
+    });
     setModalData(data);
   };
 
@@ -144,6 +150,7 @@ export function PackageGrid() {
   };
 
   const handleBookPackage = (packageId: string) => {
+    trackEvent("select_package_quote", { package_id: packageId });
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("open-quote-modal", { detail: { packageId } })

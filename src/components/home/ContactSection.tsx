@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import { SITE_CONFIG } from "@/config/site-config";
 import { CalendarDatePicker } from "@/components/forms/CalendarDatePicker";
 import { useLiveCateringPricing } from "@/utils/live-packages";
+import { trackEvent } from "@/utils/analytics";
 
 export function ContactSection() {
   const { packages: livePackages, bundles: liveBundles } = useLiveCateringPricing();
@@ -76,6 +77,12 @@ export function ContactSection() {
       }
 
       const generatedTicket = data.ticketId || `ATS-QUOTE-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      trackEvent("generate_lead", {
+        package_selected: formData.budgetOrPackage,
+        guest_count: formData.guestCount,
+        event_type: formData.eventType,
+      });
 
       setSuccessData({
         ticketId: generatedTicket,

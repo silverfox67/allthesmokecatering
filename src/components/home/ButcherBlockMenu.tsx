@@ -15,6 +15,7 @@ import { SITE_CONFIG, DeliveryZone } from "@/config/site-config";
 import { useOrderTray } from "@/context/OrderTrayContext";
 import { useLiveSmokerStatus } from "@/utils/smoker-live-status";
 import { useWeeklyChalkboard } from "@/utils/chalkboard-specials";
+import { trackEvent } from "@/utils/analytics";
 
 // Chicagoland Zip Code Lookup Map (3-Zone Heated Delivery Engine)
 const ZONE_1_ZIPS = new Set([
@@ -139,6 +140,13 @@ export function ButcherBlockMenu() {
   };
 
   const handleAddChalkboardSpecial = (special: WeeklyChalkboardItem) => {
+    trackEvent("add_to_quote_tray", {
+      item_id: special.menuTargetId,
+      item_name: special.name,
+      option: special.price,
+      price: special.parsedPrice,
+      source: "chalkboard",
+    });
     addItem({
       id: special.id,
       baseId: special.menuTargetId,
@@ -150,6 +158,13 @@ export function ButcherBlockMenu() {
   };
 
   const handleAddSingle = (item: MenuItem, price: number) => {
+    trackEvent("add_to_quote_tray", {
+      item_id: item.id,
+      item_name: item.name,
+      option: item.portion || "Standard",
+      price,
+      source: "menu_single",
+    });
     addItem({
       id: `${item.id}-std`,
       baseId: item.id,
@@ -163,6 +178,13 @@ export function ButcherBlockMenu() {
   };
 
   const handleAddOption = (item: MenuItem, optionName: string, price: number) => {
+    trackEvent("add_to_quote_tray", {
+      item_id: item.id,
+      item_name: item.name,
+      option: optionName,
+      price,
+      source: "menu_pan",
+    });
     const slug = optionName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     addItem({
       id: `${item.id}-${slug}`,
