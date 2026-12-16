@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { PitmasterLead } from "./AdminLeadsPipeline";
 import { AdminGuide } from "./AdminGuide";
 
@@ -115,10 +115,12 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
   const isDay = theme === "day" || theme === "butcher-paper";
   const activeTab = subTab === "day" ? "day" : "month";
 
+  const todayStr = new Date().toISOString().split("T")[0];
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDateStr, setSelectedDateStr] = useState<string>(
-    new Date().toISOString().split("T")[0]
-  );
+  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
+  const [calendarViewFilter, setCalendarViewFilter] = useState<"all" | "gigs" | "internal">("all");
+  const [showPastEvents, setShowPastEvents] = useState(false);
+  const schedulePanelRef = useRef<HTMLDivElement>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [leads, setLeads] = useState<PitmasterLead[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -199,7 +201,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
     setNewEvent({
       title: "",
       eventType: "gig",
-      eventDate: selectedDateStr,
+      eventDate: selectedDateStr || todayStr,
       timeSlot: "12:00 PM - 4:00 PM",
       guestCount: 50,
       location: "",
@@ -314,8 +316,16 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
 
   const allEvents = [...events, ...bookedLeadEvents];
 
-  // Events on selected day
-  const selectedDayEvents = allEvents.filter((e) => e.eventDate === selectedDateStr);
+  // Events shown in bottom panel: Filtered by selected day OR Unified Upcoming Schedule
+  const filteredBottomEvents = allEvents
+    .filter((e) => {
+      if (calendarViewFilter === "gigs" && e.eventType !== "gig") return false;
+      if (calendarViewFilter === "internal" && e.eventType === "gig") return false;
+      if (selectedDateStr) return e.eventDate === selectedDateStr;
+      if (!showPastEvents && e.eventDate < todayStr) return false;
+      return true;
+    })
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
 
   // Month Metrics
   const curMonthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
@@ -377,7 +387,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
         <button
           type="button"
           onClick={() => {
-            setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr }));
+            setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr || todayStr }));
             setShowAddModal(true);
           }}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[radial-gradient(ellipse_at_center,_#C84A0A_0%,_#7E2605_60%,_#2A0D02_100%)] border border-[#FF7A00] shadow-[0_0_14px_rgba(255,122,0,0.4)] text-white text-xs font-bold uppercase tracking-wider transition-all hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
@@ -524,7 +534,15 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
             return (
               <div
                 key={idx}
-                onClick={() => setSelectedDateStr(calDay.dateStr)}
+                onClick={() => {
+                  const next = selectedDateStr === calDay.dateStr ? null : calDay.dateStr;
+                  setSelectedDateStr(next);
+                  if (next) {
+                    setTimeout(() => {
+                      schedulePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }, 50);
+                  }
+                }}
                 className={`min-h-[90px] sm:min-h-[110px] p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   isSelected
                     ? isDay
@@ -589,47 +607,123 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
       </>
       )}
 
-      {/* 4. SELECTED DAY DETAILED SCHEDULE ROSTER */}
-      {activeTab === "day" && (
+      {/* 4. SELECTED DAY / UNIFIED UPCOMING SCHEDULE ROSTER (Always visible below calendar, Blind Cook style) */}
       <div
+        ref={schedulePanelRef}
         className={`rounded-3xl border p-5 sm:p-7 space-y-4 shadow-xl ${
           isDay ? "bg-[#FFFFFF] border-[#E2DACF]" : "bg-[#141210] border-zinc-800"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-zinc-800 pb-3">
           <div>
             <span className="text-[11px] font-black uppercase tracking-wider text-[#FF7A00] block">
-              Day Schedule Breakdown
+              {selectedDateStr ? "Filtered by Day" : "Unified Upcoming Schedule"}
             </span>
             <h3 className={`font-display text-xl font-black ${isDay ? "text-black" : "text-white"}`}>
-              {new Date(selectedDateStr + "T12:00:00").toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })}
+              {selectedDateStr
+                ? new Date(selectedDateStr + "T12:00:00").toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "Upcoming Catering Gigs & Pit Prep"}
             </h3>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr }));
-              setShowAddModal(true);
-            }}
-            className="text-xs font-black text-[#EA580C] hover:underline"
-          >
-            + Add to this date
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filter Pills: All / Gigs / Internal */}
+            <div className={`inline-flex rounded-xl p-0.5 border ${isDay ? "bg-stone-100 border-stone-300" : "bg-zinc-900 border-zinc-700"}`}>
+              {(
+                [
+                  { key: "all", label: "All" },
+                  { key: "gigs", label: "Gigs" },
+                  { key: "internal", label: "Internal" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setCalendarViewFilter(f.key)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    calendarViewFilter === f.key
+                      ? "bg-[#EA580C] text-white shadow-xs"
+                      : isDay
+                      ? "text-stone-700 hover:text-black"
+                      : "text-stone-400 hover:text-white"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {!selectedDateStr && (
+              <button
+                type="button"
+                onClick={() => setShowPastEvents((prev) => !prev)}
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                  showPastEvents
+                    ? "bg-[#EA580C]/20 border-[#EA580C] text-[#FF8C38]"
+                    : isDay
+                    ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-50"
+                    : "bg-zinc-900 border-zinc-700 text-stone-300 hover:bg-zinc-800"
+                }`}
+              >
+                {showPastEvents ? "Showing Past" : "Show Past"}
+              </button>
+            )}
+
+            {selectedDateStr && (
+              <button
+                type="button"
+                onClick={() => setSelectedDateStr(null)}
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                  isDay
+                    ? "bg-stone-100 border-stone-300 text-stone-800 hover:bg-stone-200"
+                    : "bg-zinc-800 border-zinc-700 text-stone-200 hover:bg-zinc-700"
+                }`}
+              >
+                Clear Date ✕
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr || todayStr }));
+                setShowAddModal(true);
+              }}
+              className="text-xs font-black text-[#EA580C] hover:underline cursor-pointer"
+            >
+              {selectedDateStr ? "+ Add to this date" : "+ Schedule Event"}
+            </button>
+          </div>
         </div>
 
-        {selectedDayEvents.length === 0 ? (
-          <div className={`py-8 text-center text-xs font-bold ${isDay ? "text-black" : "text-stone-400"}`}>
-            No events or catering gigs scheduled for this date.
+        {filteredBottomEvents.length === 0 ? (
+          <div className={`py-8 text-center text-xs font-bold space-y-2 ${isDay ? "text-black" : "text-stone-400"}`}>
+            <p>
+              {selectedDateStr
+                ? "No events or catering gigs scheduled for this date."
+                : "No upcoming events match this filter."}
+            </p>
+            {selectedDateStr && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewEvent((prev) => ({ ...prev, eventDate: selectedDateStr }));
+                  setShowAddModal(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#EA580C] text-white text-xs font-black hover:bg-[#C84A0A] cursor-pointer"
+              >
+                + Add Event for {selectedDateStr}
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
-            {selectedDayEvents.map((ev) => {
+            {filteredBottomEvents.map((ev) => {
               const meta = EVENT_TYPE_META[ev.eventType] || EVENT_TYPE_META.other;
 
               return (
@@ -651,7 +745,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
 
                     <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                       <span className={`font-mono text-[11px] font-black mr-1 ${isDay ? "text-black" : "text-stone-400"}`}>
-                        🕒 {ev.timeSlot}
+                        📅 {ev.eventDate} • 🕒 {ev.timeSlot}
                       </span>
 
                       {/* Blowup Button */}
@@ -742,7 +836,6 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
           </div>
         )}
       </div>
-      )}
 
       {/* 5. ADD EVENT MODAL */}
       {showAddModal && (
