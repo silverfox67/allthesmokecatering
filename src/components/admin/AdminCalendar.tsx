@@ -154,6 +154,15 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
         if (savedLeads) {
           setLeads(JSON.parse(savedLeads));
         }
+
+        fetch(`/api/admin/leads?t=${Date.now()}`, { cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { success?: boolean; leads?: PitmasterLead[] } | null) => {
+            if (data?.success && Array.isArray(data.leads)) {
+              setLeads(data.leads);
+            }
+          })
+          .catch(() => {});
       } catch (err) {
         console.error("Failed to load calendar events:", err);
       }
@@ -279,12 +288,38 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
     calendarDays.push({ dayNum: i, dateStr, isCurrentMonth: false });
   }
 
+  // Merge confirmed Booked leads from Leads Pipeline into Calendar events automatically
+  const bookedLeadEvents: CalendarEvent[] = leads
+    .filter((l) => l.status === "booked" && /^\d{4}-\d{2}-\d{2}$/.test(l.eventDate || ""))
+    .filter(
+      (l) =>
+        !events.some(
+          (e) =>
+            e.eventDate === l.eventDate &&
+            (e.clientName || "").toLowerCase() === (l.name || "").toLowerCase()
+        )
+    )
+    .map((l) => ({
+      id: `lead-${l.id}`,
+      title: `${l.name}: ${l.guestCount || "TBD"} Guests (${l.packageName || "Catering"})`,
+      eventType: "gig" as CalendarEventType,
+      eventDate: l.eventDate,
+      timeSlot: "Booked Catering Event",
+      guestCount: l.guestCount || undefined,
+      notes: l.notes,
+      clientName: l.name,
+      clientPhone: l.phone,
+      isCompleted: false,
+    }));
+
+  const allEvents = [...events, ...bookedLeadEvents];
+
   // Events on selected day
-  const selectedDayEvents = events.filter((e) => e.eventDate === selectedDateStr);
+  const selectedDayEvents = allEvents.filter((e) => e.eventDate === selectedDateStr);
 
   // Month Metrics
   const curMonthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthGigs = events.filter((e) => e.eventDate.startsWith(curMonthPrefix) && e.eventType === "gig").length;
+  const monthGigs = allEvents.filter((e) => e.eventDate.startsWith(curMonthPrefix) && e.eventType === "gig").length;
   const bookedCount = leads.filter((l) => l.status === "booked").length;
 
   return (
@@ -484,7 +519,7 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
           {calendarDays.map((calDay, idx) => {
             const isSelected = calDay.dateStr === selectedDateStr;
             const isToday = calDay.dateStr === new Date().toISOString().split("T")[0];
-            const dayEvents = events.filter((e) => e.eventDate === calDay.dateStr);
+            const dayEvents = allEvents.filter((e) => e.eventDate === calDay.dateStr);
 
             return (
               <div
