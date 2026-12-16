@@ -5,7 +5,7 @@ import { AdminInvoiceGenerator, AttachedInvoiceSummary } from "./AdminInvoiceGen
 import { AdminQuickMessageModal } from "./AdminQuickMessageModal";
 import { AdminGuide } from "./AdminGuide";
 
-export type LeadStatus = "new" | "contacted" | "quoted" | "booked" | "completed" | "ghosted";
+export type LeadStatus = "new" | "contacted" | "quoted" | "booked" | "follow_up" | "completed" | "ghosted";
 
 export interface PitmasterLead {
   id: string;
@@ -140,6 +140,12 @@ const STATUS_CONFIG: Record<
     badgeDark: "bg-zinc-800 text-zinc-300 border-zinc-700",
     badgeDay: "bg-stone-100 text-stone-700 border-stone-300 font-bold",
     dotClass: "bg-zinc-400",
+  },
+  follow_up: {
+    label: "Follow Up Later",
+    badgeDark: "bg-sky-950/80 text-sky-300 border-sky-700/80",
+    badgeDay: "bg-sky-50 text-sky-900 border-sky-300 font-bold",
+    dotClass: "bg-sky-400",
   },
   ghosted: {
     label: "Ghosted",
@@ -395,7 +401,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
   // Filtered Leads
   const filteredLeads = leads.filter((l) => {
     if (statusFilter === "active") {
-      if (l.status === "completed" || l.status === "ghosted") return false;
+      if (l.status === "completed" || l.status === "ghosted" || l.status === "follow_up") return false;
     } else if (statusFilter !== "all") {
       if (l.status !== statusFilter) return false;
     }
@@ -411,9 +417,11 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
     );
   });
 
-  const activeCount = leads.filter((l) => l.status !== "completed" && l.status !== "ghosted").length;
+  const activeCount = leads.filter((l) => l.status !== "completed" && l.status !== "ghosted" && l.status !== "follow_up").length;
   const bookedCount = leads.filter((l) => l.status === "booked").length;
+  const followUpCount = leads.filter((l) => l.status === "follow_up").length;
   const completedCount = leads.filter((l) => l.status === "completed").length;
+  const ghostedCount = leads.filter((l) => l.status === "ghosted").length;
 
   return (
     <div className="space-y-4 w-full">
@@ -533,9 +541,11 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
       <div className="flex flex-wrap items-center gap-1.5 pb-1">
         {[
           { key: "active", label: "Active Pipeline", count: activeCount },
-          { key: "booked", label: "Booked & Confirmed", count: bookedCount },
-          { key: "completed", label: "Completed", count: completedCount },
           { key: "new", label: "New Only", count: leads.filter((l) => l.status === "new").length },
+          { key: "booked", label: "Booked & Confirmed", count: bookedCount },
+          { key: "follow_up", label: "Follow Up Later", count: followUpCount },
+          { key: "completed", label: "Completed", count: completedCount },
+          { key: "ghosted", label: "Ghosted", count: ghostedCount },
           { key: "all", label: "All Leads", count: leads.length },
         ].map((tab) => (
           <button
@@ -1057,6 +1067,21 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
 
                         <button
                           type="button"
+                          onClick={() => handleUpdateStatus(lead.id, "follow_up")}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                            lead.status === "follow_up"
+                              ? "bg-sky-600 text-white border-sky-600"
+                              : isDay
+                              ? "bg-white border-sky-200 text-sky-800 hover:border-sky-400"
+                              : "bg-zinc-800 border-zinc-700 text-sky-300 hover:border-sky-500"
+                          }`}
+                        >
+                          <span>🗓️</span>
+                          <span>Follow Up Later</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => handleUpdateStatus(lead.id, "ghosted")}
                           className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                             lead.status === "ghosted"
@@ -1491,6 +1516,7 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                     <option value="contacted">🟡 Contacted</option>
                     <option value="quoted">🟣 Quoted</option>
                     <option value="booked">🟢 Booked</option>
+                    <option value="follow_up">🗓️ Follow Up Later</option>
                     <option value="completed">⚪ Completed</option>
                     <option value="ghosted">📁 Ghosted</option>
                   </select>

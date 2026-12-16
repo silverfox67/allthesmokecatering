@@ -156,6 +156,13 @@ const getStatusBadge = (status: LeadStatus, isDay: boolean) => {
           ? "bg-purple-100 border-purple-300 text-purple-950 font-black"
           : "bg-purple-950/60 border-purple-500/30 text-purple-300 font-bold",
       };
+    case "follow_up":
+      return {
+        label: "follow up later",
+        badgeClass: isDay
+          ? "bg-sky-100 border-sky-300 text-sky-950 font-black"
+          : "bg-sky-950/60 border-sky-500/30 text-sky-300 font-bold",
+      };
     case "ghosted":
     default:
       return {
