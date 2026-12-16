@@ -189,15 +189,15 @@ interface LeadInvoiceDetails {
 }
 
 function calcInvoiceTotals(inv: LeadInvoiceDetails): { total: number; depositDue: number } {
+  const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
   const subtotal = (inv.lineItems || []).reduce((sum, li) => sum + (Number(li.total) || 0), 0);
   const delivery = Number(inv.deliveryFee) || 0;
-  const serviceFee = Number(inv.serviceFee) || 0;
+  const serviceFee = round2(Number(inv.serviceFee) || 0);
   const discount = Number(inv.discount) || 0;
-  const taxable = Math.max(0, subtotal + delivery + serviceFee - discount);
-  const tax = Math.round(taxable * (Number(inv.taxRate) || 0) * 100) / 100;
-  const total = Math.round((taxable + tax) * 100) / 100;
+  const tax = round2(subtotal * (Number(inv.taxRate) || 0));
+  const total = round2(Math.max(0, subtotal + serviceFee + tax + delivery - discount));
   const pct = Number(inv.depositPercent) || 50;
-  const depositDue = Math.round(total * (pct / 100) * 100) / 100;
+  const depositDue = round2(total * (pct / 100));
   return { total, depositDue };
 }
 

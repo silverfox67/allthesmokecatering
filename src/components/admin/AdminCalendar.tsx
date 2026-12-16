@@ -363,11 +363,12 @@ export function AdminCalendar({ theme = "night", subTab }: AdminCalendarProps) {
               .map((li) => `• ${li.description || ""}${li.scope ? `\n  ${li.scope}` : ""}`)
               .join("\n")
           : "";
+      const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
       const invSubtotal = (inv?.lineItems || []).reduce((sum, li) => sum + (Number(li.total) || 0), 0);
-      const invTaxable = Math.max(0, invSubtotal + (Number(inv?.deliveryFee) || 0) + (Number(inv?.serviceFee) || 0) - (Number(inv?.discount) || 0));
-      const invTax = Math.round(invTaxable * (Number(inv?.taxRate) || 0) * 100) / 100;
-      const invTotal = Math.round((invTaxable + invTax) * 100) / 100;
-      const paidAmt = Number(l.estimatedTotal) || Math.round(invTotal * ((Number(inv?.depositPercent) || 50) / 100) * 100) / 100;
+      const invServiceFee = round2(Number(inv?.serviceFee) || 0);
+      const invTax = round2(invSubtotal * (Number(inv?.taxRate) || 0));
+      const invTotal = round2(Math.max(0, invSubtotal + invServiceFee + invTax + (Number(inv?.deliveryFee) || 0) - (Number(inv?.discount) || 0)));
+      const paidAmt = Number(l.estimatedTotal) || round2(invTotal * ((Number(inv?.depositPercent) || 50) / 100));
 
       const fullNotes = inv
         ? [
