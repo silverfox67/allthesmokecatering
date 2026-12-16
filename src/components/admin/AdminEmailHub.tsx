@@ -160,8 +160,8 @@ const getStatusBadge = (status: LeadStatus, isDay: boolean) => {
       return {
         label: "follow up later",
         badgeClass: isDay
-          ? "bg-sky-100 border-sky-300 text-sky-950 font-black"
-          : "bg-sky-950/60 border-sky-500/30 text-sky-300 font-bold",
+          ? "bg-orange-100 border-orange-300 text-orange-950 font-black"
+          : "bg-[#EA580C]/20 border-[#EA580C]/50 text-[#FF8C38] font-bold",
       };
     case "ghosted":
     default:

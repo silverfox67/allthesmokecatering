@@ -143,9 +143,9 @@ const STATUS_CONFIG: Record<
   },
   follow_up: {
     label: "Follow Up Later",
-    badgeDark: "bg-sky-950/80 text-sky-300 border-sky-700/80",
-    badgeDay: "bg-sky-50 text-sky-900 border-sky-300 font-bold",
-    dotClass: "bg-sky-400",
+    badgeDark: "bg-[#EA580C]/20 text-[#FF8C38] border-[#EA580C]/60",
+    badgeDay: "bg-orange-50 text-[#C84A0A] border-orange-300 font-bold",
+    dotClass: "bg-[#EA580C]",
   },
   ghosted: {
     label: "Ghosted",
@@ -1070,10 +1070,10 @@ export function AdminLeadsPipeline({ theme = "night", onSelectLeadForEmail, onEm
                           onClick={() => handleUpdateStatus(lead.id, "follow_up")}
                           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                             lead.status === "follow_up"
-                              ? "bg-sky-600 text-white border-sky-600"
+                              ? "bg-[#EA580C] text-white border-[#EA580C] shadow-xs"
                               : isDay
-                              ? "bg-white border-sky-200 text-sky-800 hover:border-sky-400"
-                              : "bg-zinc-800 border-zinc-700 text-sky-300 hover:border-sky-500"
+                              ? "bg-white border-orange-200 text-[#C84A0A] hover:border-orange-400"
+                              : "bg-zinc-800 border-zinc-700 text-[#FF8C38] hover:border-[#EA580C]"
                           }`}
                         >
                           <span>🗓️</span>
