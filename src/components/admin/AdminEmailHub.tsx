@@ -592,9 +592,17 @@ export function AdminEmailHub({
     }
   };
 
+  // Active Inbox Leads (exclude Follow Up Later, Completed, Ghosted unless searching)
+  const isActiveInboxLead = (l: PitmasterLead) =>
+    l.status !== "follow_up" && l.status !== "completed" && l.status !== "ghosted";
+
+  const activeInboxLeads = leads.filter(isActiveInboxLead);
+
   // Filtered Leads
   const filteredLeads = leads.filter((l) => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q && !isActiveInboxLead(l)) return false;
+
     const matchQuery =
       !q ||
       l.name.toLowerCase().includes(q) ||
@@ -611,11 +619,11 @@ export function AdminEmailHub({
     return true;
   });
 
-  const needsReplyCount = leads.filter(
+  const needsReplyCount = activeInboxLeads.filter(
     (l) => !messages.some((m) => m.leadId === l.id || m.recipient === l.email)
   ).length;
 
-  const repliedCount = leads.filter((l) =>
+  const repliedCount = activeInboxLeads.filter((l) =>
     messages.some((m) => m.leadId === l.id || m.recipient === l.email)
   ).length;
 
@@ -648,8 +656,8 @@ export function AdminEmailHub({
           tip="A fast, personal reply—even just confirming you received their date—is the #1 way to lock in catering bookings."
         />
       )}
-      {/* INBOUND CUSTOMER REPLIES BANNER (Live Zoho/Webhook Inbox) */}
-      {inboundEmails.length > 0 && (
+      {/* INBOUND CUSTOMER REPLIES BANNER (Live Zoho/Webhook Inbox - Inbox tab only) */}
+      {activeTab === "inbox" && inboundEmails.length > 0 && (
         <div
           className={`p-3.5 rounded-2xl border space-y-2.5 ${
             isDay
@@ -945,7 +953,7 @@ export function AdminEmailHub({
                   : "bg-zinc-850 text-stone-400 hover:text-white hover:bg-zinc-800"
               }`}
             >
-              All ({leads.length})
+              All ({activeInboxLeads.length})
             </button>
             <button
               type="button"
