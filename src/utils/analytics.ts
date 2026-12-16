@@ -6,17 +6,21 @@ interface GtagWindow extends Window {
     eventName: string,
     params?: AnalyticsParams
   ) => void;
+  dataLayer?: Array<Record<string, unknown>>;
 }
 
 /**
- * Fires a lightweight GA4 event safely when gtag is loaded in the browser.
+ * Fires a lightweight GA4/GTM event safely via gtag or dataLayer.
  */
 export function trackEvent(eventName: string, params?: AnalyticsParams): void {
   if (typeof window === "undefined") return;
-  const gtag = (window as GtagWindow).gtag;
-  if (typeof gtag !== "function") return;
+  const win = window as GtagWindow;
   try {
-    gtag("event", eventName, params);
+    if (typeof win.gtag === "function") {
+      win.gtag("event", eventName, params);
+    } else if (Array.isArray(win.dataLayer)) {
+      win.dataLayer.push({ event: eventName, ...(params || {}) });
+    }
   } catch {
     // Never block user interactions on analytics
   }
