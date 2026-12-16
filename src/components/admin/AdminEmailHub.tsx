@@ -230,7 +230,10 @@ export function AdminEmailHub({
           if (prefilledLead) {
             handleSelectLead(prefilledLead);
           } else if (parsed.length > 0 && !selectedLeadId) {
-            handleSelectLead(parsed[0]);
+            const firstActive = parsed.find(
+              (l: PitmasterLead) => l.status !== "follow_up" && l.status !== "completed" && l.status !== "ghosted"
+            );
+            if (firstActive) handleSelectLead(firstActive);
           }
         } else if (prefilledLead) {
           handleSelectLead(prefilledLead);
@@ -254,7 +257,10 @@ export function AdminEmailHub({
               localStorage.setItem("ats_pitmaster_leads", JSON.stringify(remoteLeads));
             } catch {}
             if (remoteLeads.length > 0 && !prefilledLead && !selectedLeadId) {
-              handleSelectLead(remoteLeads[0]);
+              const firstActive = remoteLeads.find(
+                (l) => l.status !== "follow_up" && l.status !== "completed" && l.status !== "ghosted"
+              );
+              if (firstActive) handleSelectLead(firstActive);
             }
           }
         })
@@ -412,8 +418,13 @@ export function AdminEmailHub({
   };
 
   // Active Lead Object
+  const isActiveInboxLead = (l: PitmasterLead) =>
+    l.status !== "follow_up" && l.status !== "completed" && l.status !== "ghosted";
+
+  const activeInboxLeads = leads.filter(isActiveInboxLead);
+
   const currentLead =
-    leads.find((l) => l.id === selectedLeadId) || (leads.length > 0 ? leads[0] : null);
+    leads.find((l) => l.id === selectedLeadId) || (activeInboxLeads.length > 0 ? activeInboxLeads[0] : null);
 
   const currentLeadMessages = currentLead
     ? messages.filter((m) => m.leadId === currentLead.id || m.recipient === currentLead.email)
@@ -592,13 +603,7 @@ export function AdminEmailHub({
     }
   };
 
-  // Active Inbox Leads (exclude Follow Up Later, Completed, Ghosted unless searching)
-  const isActiveInboxLead = (l: PitmasterLead) =>
-    l.status !== "follow_up" && l.status !== "completed" && l.status !== "ghosted";
-
-  const activeInboxLeads = leads.filter(isActiveInboxLead);
-
-  // Filtered Leads
+  // Filtered Leads (uses activeInboxLeads defined above)
   const filteredLeads = leads.filter((l) => {
     const q = searchQuery.trim().toLowerCase();
     if (!q && !isActiveInboxLead(l)) return false;
