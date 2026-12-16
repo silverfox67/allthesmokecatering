@@ -128,7 +128,7 @@ export function PublicInvoiceClient() {
   const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
   const formatUsd = (n: number) =>
     n.toLocaleString("en-US", {
-      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
 
@@ -310,8 +310,8 @@ export function PublicInvoiceClient() {
             <thead>
               <tr className="border-b-2 border-neutral-900 text-[11px] uppercase tracking-wider text-neutral-600">
                 <th className="py-2 pr-3">Menu Selection &amp; Service Description</th>
-                <th className="py-2 px-2 text-center">Qty</th>
-                <th className="py-2 px-2 text-right">Unit Price</th>
+                <th className="py-2 px-2 text-center">Qty (Hrs)</th>
+                <th className="py-2 px-2 text-right">Rate</th>
                 <th className="py-2 pl-2 text-right">Total</th>
               </tr>
             </thead>
@@ -326,7 +326,9 @@ export function PublicInvoiceClient() {
                       </p>
                     )}
                   </td>
-                  <td className="py-3 px-2 text-center font-mono align-top">{item.quantity}</td>
+                  <td className="py-3 px-2 text-center font-mono align-top">
+                    {/staffing|attendant/i.test(item.description) ? `${item.quantity} hrs` : item.quantity}
+                  </td>
                   <td className="py-3 px-2 text-right font-mono align-top">
                     ${formatUsd(Number(item.unitPrice || 0))}
                   </td>

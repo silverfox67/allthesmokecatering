@@ -393,8 +393,8 @@ export function AdminInvoiceGenerator({
           },
           {
             id: "item-3",
-            description: "Buffet & Service Attendants (2 Staff x 5 Hours @ $37.50/hr)",
-            scope: "1 hr setup, 3 hrs buffet/bussing service, 1 hr breakdown while pitmaster runs live-fire carving.",
+            description: "Full-Service Buffet & Event Staffing (2 Attendants • 5-Hour Service)",
+            scope: "Includes 1-hour setup, 3-hour active buffet service & replenishment, active table bussing, and 1-hour post-event breakdown/cleanup.",
             quantity: 10,
             unitPrice: 37.5,
             total: 375,
@@ -1013,8 +1013,8 @@ Website: https://allthesmokecatering.com`;
             <thead>
               <tr className="border-b-2 border-neutral-900 text-[11px] font-black uppercase tracking-wider text-neutral-600">
                 <th className="py-2.5 w-7/12">Menu Selection & Service Description</th>
-                <th className="py-2.5 text-center w-1/12">Qty</th>
-                <th className="py-2.5 text-right w-2/12">Unit Price</th>
+                <th className="py-2.5 text-center w-1/12">Qty (Hrs)</th>
+                <th className="py-2.5 text-right w-2/12">Rate</th>
                 <th className="py-2.5 text-right w-2/12">Total</th>
                 <th className="py-2.5 w-8 print:hidden"></th>
               </tr>
@@ -1046,13 +1046,14 @@ Website: https://allthesmokecatering.com`;
                   <td className="py-2.5 px-1 sm:px-2 text-right">
                     <input
                       type="number"
+                      step="0.01"
                       value={item.unitPrice}
                       onChange={(e) => handleUpdateItem(item.id, "unitPrice", Number(e.target.value))}
                       className="w-14 sm:w-20 text-right font-mono text-neutral-700 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-[#FF7A00] focus:outline-none print:border-none"
                     />
                   </td>
                   <td className="py-2.5 pl-2 text-right font-mono font-bold text-neutral-900">
-                    ${Number(item.total || 0).toLocaleString()}
+                    ${Number(item.total || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                   <td className="py-2.5 text-right print:hidden">
                     <button
@@ -1163,8 +1164,8 @@ Website: https://allthesmokecatering.com`;
                 type="button"
                 onClick={() =>
                   handleQuickAddPreset({
-                    description: "Buffet & Service Attendants (2 Staff x 5 Hours @ $37.50/hr)",
-                    scope: "1 hr setup, 3 hrs buffet/bussing service, 1 hr breakdown.",
+                    description: "Full-Service Buffet & Event Staffing (2 Attendants • 5-Hour Service)",
+                    scope: "Includes 1-hour setup, 3-hour active buffet service & replenishment, active table bussing, and 1-hour post-event breakdown/cleanup.",
                     quantity: 10,
                     unitPrice: 37.5,
                     feeEligible: true,
@@ -1172,7 +1173,22 @@ Website: https://allthesmokecatering.com`;
                 }
                 className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
               >
-                + Attendants ($375)
+                + 2 Attendants ($375)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAddPreset({
+                    description: "Full-Service Buffet & Event Staffing (8 Attendants • 5-Hour Service)",
+                    scope: "Includes 1-hour setup, 3-hour active buffet service & replenishment across 2 double-sided stations, active table bussing, and 1-hour post-event breakdown/cleanup.",
+                    quantity: 40,
+                    unitPrice: 37.5,
+                    feeEligible: true,
+                  })
+                }
+                className="px-2 py-1 rounded-md bg-stone-100 hover:bg-orange-50 border border-stone-300 text-[11px] font-semibold text-neutral-800 cursor-pointer"
+              >
+                + 8 Attendants ($1,500)
               </button>
               <button
                 type="button"
