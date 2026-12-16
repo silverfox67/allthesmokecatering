@@ -9,6 +9,23 @@ export const GOOGLE_REVIEW_URL = "https://g.page/r/CfFd-sBgX_THECE/review";
 
 export const SEED_REVIEWS: CustomerReview[] = [
   {
+    id: "gbp-calvin-styles-2026-12-15",
+    clientName: "Calvin Styles",
+    eventType: "Google Review",
+    displayDate: "Dec 15, 2026",
+    rating: 5,
+    reviewText:
+      "I must say getting a dinner for my fiancé was phenomenal. The broccoli casserole the seasoning of the chicken, the fitting beans tasty all in one pot yes, I would recommend him any day.",
+    favoriteHighlights: ["🥦 Broccoli Casserole", "🍗 Seasoned Chicken", "🫘 Fitting Beans"],
+    permissionToFeature: true,
+    isFeatured: true,
+    submittedAt: "2026-12-15T15:00:00.000Z",
+    source: "google",
+    status: "published",
+    adminResponse:
+      "Calvin, thank you so much for taking the time to share this! I’m glad that dinner for you and your fiancé hit the mark — hearing you both enjoyed the broccoli casserole, the seasoned chicken, and the beans means a lot to me. Wishing you both the very best, and we’d love to cook for you again anytime! — Marion Bolden",
+  },
+  {
     id: "gbp-khairee-williams-2026-12-13",
     clientName: "Khairee Williams",
     eventType: "Google Review",
